@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}Ish haqi{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>👷 Ish haqi vedomosti</h1>
+  <a href="{{ url_for('ishhaqi_yangi') }}" class="btn btn-primary">+ Hisoblash</a>
+</div>
+
+<div class="filter-bar">
+  <form method="GET" class="filter-form">
+    <select name="korxona_id">
+      <option value="">Barcha korxonalar</option>
+      {% for k in korxonalar %}
+      <option value="{{ k.id }}" {% if korxona_id|string==k.id|string %}selected{% endif %}>{{ k.nomi }}</option>
+      {% endfor %}
+    </select>
+    <select name="yil">
+      {% for y in range(2023, 2028) %}
+      <option value="{{ y }}" {% if yil|int==y %}selected{% endif %}>{{ y }}-yil</option>
+      {% endfor %}
+    </select>
+    <select name="oy">
+      {% set oylar = ['', 'Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentyabr','Oktyabr','Noyabr','Dekabr'] %}
+      {% for i in range(1,13) %}
+      <option value="{{ i }}" {% if oy|int==i %}selected{% endif %}>{{ oylar[i] }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">Ko'rsatish</button>
+  </form>
+</div>
+
+{% if vedomost %}
+<div class="summary-bar">
+  <div class="summary-item"><span class="summary-label">Xodimlar:</span><span class="summary-value">{{ vedomost|length }} ta</span></div>
+  <div class="summary-item"><span class="summary-label">Hisoblangan:</span><span class="summary-value blue">{{ "{:,.0f}".format(jami_hisoblangan) }} so'm</span></div>
+  <div class="summary-item"><span class="summary-label">JShDS (12%):</span><span class="summary-value" style="color:#f97316">{{ "{:,.0f}".format(jami_jshds) }} so'm</span></div>
+  <div class="summary-item"><span class="summary-label">Ijtimoiy (12%):</span><span class="summary-value" style="color:#f97316">{{ "{:,.0f}".format(jami_ijtimoiy) }} so'm</span></div>
+  <div class="summary-item"><span class="summary-label">Qo'lga beriladigan:</span><span class="summary-value green">{{ "{:,.0f}".format(jami_qolga) }} so'm</span></div>
+</div>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>#</th><th>Xodim</th><th>Korxona</th>
+      <th>Hisoblangan</th><th>JShDS 12%</th><th>Ijtimoiy 12%</th>
+      <th>Qo'lga</th><th>To'lov turi</th><th>Holat</th><th>Amallar</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for ih in vedomost %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>
+        <strong>{{ ih.xodim.fio }}</strong><br>
+        <small>{{ ih.xodim.lavozim or '' }}</small>
+      </td>
+      <td><small>{{ ih.korxona.nomi }}</small></td>
+      <td><strong>{{ "{:,.0f}".format(ih.jami_hisoblangan) }}</strong></td>
+      <td style="color:#f97316">{{ "{:,.0f}".format(ih.jshds) }}</td>
+      <td style="color:#f97316">{{ "{:,.0f}".format(ih.ijtimoiy_soliq) }}</td>
+      <td><strong style="color:#16a34a">{{ "{:,.0f}".format(ih.qolga_beriladigan) }}</strong></td>
+      <td>
+        {% if ih.tolov_turi=='perechisleniya' %}💳 Perechisleniya
+        {% else %}💵 Kassa{% endif %}
+      </td>
+      <td>
+        {% if ih.holat=='tolangan' %}<span class="badge green">✅ To'landi</span>
+        {% else %}<span class="badge" style="background:#fef3c7;color:#d97706">⏳ Kutmoqda</span>{% endif %}
+      </td>
+      <td>
+        {% if ih.holat=='hisoblangan' %}
+        <a href="{{ url_for('ishhaqi_tolash', ihid=ih.id) }}" class="btn btn-sm btn-primary">✅ To'landi</a>
+        {% endif %}
+        <a href="{{ url_for('ishhaqi_ochirish', ihid=ih.id) }}" class="btn btn-sm btn-danger"
+           onclick="return confirm('O\'chirmoqchimisiz?')">🗑️</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<!-- 1C PROVODKA -->
+<div class="detail-card provodka-card" style="margin-top:16px">
+  <div class="detail-card-title">🖥️ 1C Provodkalar (ish haqi)</div>
+  <div class="provodka-box">
+    <div class="provodka-row">
+      <span class="provodka-dt">Дт 2010</span><span class="provodka-kt">Кт 6710</span>
+      <span class="provodka-sum">{{ "{:,.0f}".format(jami_hisoblangan) }} so'm</span>
+      <span class="provodka-desc">— ish haqi hisoblash (qurilish xarajat)</span>
+    </div>
+    <div class="provodka-row">
+      <span class="provodka-dt">Дт 6710</span><span class="provodka-kt">Кт 6520</span>
+      <span class="provodka-sum">{{ "{:,.0f}".format(jami_jshds) }} so'm</span>
+      <span class="provodka-desc">— JShDS ushlab qolish (12%)</span>
+    </div>
+    <div class="provodka-row">
+      <span class="provodka-dt">Дт 6710</span><span class="provodka-kt">Кт 6530</span>
+      <span class="provodka-sum">{{ "{:,.0f}".format(jami_ijtimoiy) }} so'm</span>
+      <span class="provodka-desc">— Ijtimoiy soliq ushlab qolish (12%)</span>
+    </div>
+    <div class="provodka-row">
+      <span class="provodka-dt">Дт 6710</span><span class="provodka-kt">Кт 5110</span>
+      <span class="provodka-sum">{{ "{:,.0f}".format(jami_qolga) }} so'm</span>
+      <span class="provodka-desc">— perechisleniya (to'lash)</span>
+    </div>
+    <div class="provodka-note">
+      <strong>1C:</strong> Зарплата и управление персоналом → Зарплата → Начисление зарплаты<br>
+      Perechisleniya: Банк и касса → Банковские выписки → Списание с расчетного счета → Вид операции: <strong>Перечисление зарплаты</strong>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<div class="empty-state">
+  <div style="font-size:48px">👷</div>
+  <p>Bu oy uchun ish haqi hisob-kitobi yo'q.</p>
+  <a href="{{ url_for('ishhaqi_yangi') }}" class="btn btn-primary">+ Hisoblash</a>
+</div>
+{% endif %}
+{% endblock %}

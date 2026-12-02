@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Kirim hujjatlari{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>📦 Kirim hujjatlari (Поступление)</h1>
+  <a href="{{ url_for('kirim_yangi') }}" class="btn btn-primary">+ Yangi kirim</a>
+</div>
+
+<div class="filter-bar">
+  <form method="GET" class="filter-form">
+    <input type="text" name="q" value="{{ q }}" placeholder="🔍 Hujjat raqami...">
+    <select name="korxona_id">
+      <option value="">Barcha korxonalar</option>
+      {% for k in korxonalar %}
+      <option value="{{ k.id }}" {% if korxona_id|string==k.id|string %}selected{% endif %}>{{ k.nomi }}</option>
+      {% endfor %}
+    </select>
+    <select name="turi">
+      <option value="">Barcha turlar</option>
+      <option value="material"      {% if turi=='material' %}selected{% endif %}>📦 Material</option>
+      <option value="xizmat"        {% if turi=='xizmat' %}selected{% endif %}>🔧 Xizmat</option>
+      <option value="subpudrat"     {% if turi=='subpudrat' %}selected{% endif %}>🏗️ Subpudrat</option>
+      <option value="asosiy_vosita" {% if turi=='asosiy_vosita' %}selected{% endif %}>🚜 Asosiy vosita</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Qidirish</button>
+    <a href="{{ url_for('kirim_list') }}" class="btn">Tozalash</a>
+  </form>
+</div>
+
+{% if hujjatlar %}
+<div class="summary-bar">
+  <div class="summary-item"><span class="summary-label">Jami hujjatlar:</span><span class="summary-value">{{ hujjatlar|length }} ta</span></div>
+  <div class="summary-item"><span class="summary-label">Summa (QQSsiz):</span><span class="summary-value">{{ "{:,.0f}".format(jami_bqqs) }} so'm</span></div>
+  <div class="summary-item"><span class="summary-label">QQS:</span><span class="summary-value green">{{ "{:,.0f}".format(jami_qqs) }} so'm</span></div>
+  <div class="summary-item"><span class="summary-label">Jami (QQS bilan):</span><span class="summary-value blue">{{ "{:,.0f}".format(jami) }} so'm</span></div>
+</div>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>№ Hujjat</th><th>Sana</th><th>Korxona</th><th>Kontragent</th>
+      <th>Turi</th><th>Summa (QQSsiz)</th><th>QQS</th><th>Jami</th>
+      <th>Provodka</th><th>Amallar</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for h in hujjatlar %}
+    <tr>
+      <td><strong>{{ h.raqam or '—' }}</strong></td>
+      <td>{{ h.sana }}</td>
+      <td><small>{{ h.korxona.nomi }}</small></td>
+      <td><small>{{ h.kontragent.nomi }}</small></td>
+      <td>
+        {% if h.turi=='material' %}📦 Material
+        {% elif h.turi=='xizmat' %}🔧 Xizmat
+        {% elif h.turi=='subpudrat' %}🏗️ Subpudrat
+        {% else %}🚜 Asosiy vosita{% endif %}
+      </td>
+      <td>{{ "{:,.0f}".format(h.summa_bez_qqs) }}</td>
+      <td>{% if h.qqs_bor %}<span class="badge green">{{ "{:,.0f}".format(h.qqs_summa) }}</span>{% else %}<span class="badge">Bez NDS</span>{% endif %}</td>
+      <td><strong>{{ "{:,.0f}".format(h.jami_summa) }}</strong></td>
+      <td>
+        <span class="provodka-mini">
+          <span class="provodka-dt">Дт {{ h.dt_hisob }}</span>
+          <span class="provodka-kt">Кт {{ h.kt_hisob }}</span>
+        </span>
+      </td>
+      <td>
+        <a href="{{ url_for('kirim_tahrir', hid=h.id) }}" class="btn btn-sm">✏️</a>
+        <a href="{{ url_for('kirim_ochirish', hid=h.id) }}" class="btn btn-sm btn-danger"
+           onclick="return confirm('O\'chirmoqchimisiz?')">🗑️</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  <div style="font-size:48px">📦</div>
+  <p>Hali kirim hujjati qo'shilmagan.</p>
+  <a href="{{ url_for('kirim_yangi') }}" class="btn btn-primary">+ Yangi kirim</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Kontragentlar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>🏭 Kontragentlar</h1>
+  <a href="{{ url_for('kontragent_yangi') }}" class="btn btn-primary">+ Yangi kontragent</a>
+</div>
+{% if kontragentlar %}
+<table class="table">
+  <thead>
+    <tr><th>#</th><th>Nomi</th><th>INN</th><th>Turi</th><th>QQS</th><th>Telefon</th><th>Amallar</th></tr>
+  </thead>
+  <tbody>
+    {% for k in kontragentlar %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td><strong>{{ k.nomi }}</strong></td>
+      <td>{{ k.inn or '—' }}</td>
+      <td>
+        {% if k.turi == 'yetkazuvchi' %}📦 Yetkazuvchi
+        {% elif k.turi == 'subpudrat' %}🔧 Subpudrat
+        {% else %}📦🔧 Ikkalasi{% endif %}
+      </td>
+      <td>{% if k.qqs_tolovchi %}<span class="badge green">QQS bor</span>{% else %}<span class="badge">Bez NDS</span>{% endif %}</td>
+      <td>{{ k.telefon or '—' }}</td>
+      <td>
+        <a href="{{ url_for('kontragent_tahrir', kid=k.id) }}" class="btn btn-sm">✏️</a>
+        <a href="{{ url_for('kontragent_ochirish', kid=k.id) }}" class="btn btn-sm btn-danger"
+           onclick="return confirm('O\'chirmoqchimisiz?')">🗑️</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  <div style="font-size:48px">🏭</div>
+  <p>Hali kontragent qo'shilmagan.</p>
+  <a href="{{ url_for('kontragent_yangi') }}" class="btn btn-primary">+ Qo'shish</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -14,15 +14,16 @@
   <div class="nav-brand">📊 Buxgalteriya</div>
   <ul class="nav-links">
     <li><a href="{{ url_for('dashboard') }}" {% if request.endpoint=='dashboard' %}class="active"{% endif %}>🏠 Bosh sahifa</a></li>
-    <li><a href="{{ url_for('korxonalar_list') }}" {% if 'korxona' in request.endpoint %}class="active"{% endif %}>🏢 Korxonalar</a></li>
-    <li><a href="{{ url_for('shartnomalar_list') }}" {% if 'shartnoma' in request.endpoint %}class="active"{% endif %}>📋 Shartnomalar</a></li>
-    <li><a href="{{ url_for('buyurtmachilar_list') }}" {% if 'buyurtmachi' in request.endpoint %}class="active"{% endif %}>🏛️ Buyurtmachilar</a></li>
-    <li class="nav-disabled">📦 Kirim</li>
-    <li class="nav-disabled">🏦 Bank</li>
-    <li class="nav-disabled">👷 Ish haqi</li>
+    <li><a href="{{ url_for('korxonalar_list') }}"    {% if 'korxona'      in request.endpoint %}class="active"{% endif %}>🏢 Korxonalar</a></li>
+    <li><a href="{{ url_for('shartnomalar_list') }}"  {% if 'shartnoma'    in request.endpoint %}class="active"{% endif %}>📋 Shartnomalar</a></li>
+    <li><a href="{{ url_for('kontragentlar_list') }}" {% if 'kontragent'   in request.endpoint %}class="active"{% endif %}>🏭 Kontragentlar</a></li>
+    <li><a href="{{ url_for('kirim_list') }}"         {% if 'kirim'        in request.endpoint %}class="active"{% endif %}>📦 Kirim</a></li>
+    <li><a href="{{ url_for('bank_list') }}"          {% if 'bank'         in request.endpoint %}class="active"{% endif %}>🏦 Bank</a></li>
+    <li><a href="{{ url_for('xodimlar_list') }}"      {% if 'xodim'        in request.endpoint %}class="active"{% endif %}>👷 Xodimlar</a></li>
+    <li><a href="{{ url_for('ishhaqi_list') }}"       {% if 'ishhaqi'      in request.endpoint %}class="active"{% endif %}>💰 Ish haqi</a></li>
     <li class="nav-disabled">📊 QQS</li>
     <li class="nav-disabled">📁 Hisobotlar</li>
-    <li class="nav-disabled">1C Export</li>
+    <li class="nav-disabled">💾 1C Export</li>
   </ul>
   <div class="nav-user">
     👤 {{ current_user.full_name or current_user.username }}

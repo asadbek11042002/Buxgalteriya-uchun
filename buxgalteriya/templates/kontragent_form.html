@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>🏭 {{ title }}</h1>
+  <a href="{{ url_for('kontragentlar_list') }}" class="btn">← Orqaga</a>
+</div>
+<div class="form-card">
+  <form method="POST">
+    <div class="form-section">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nomi *</label>
+          <input type="text" name="nomi" value="{{ k.nomi if k else '' }}" required placeholder="Tashkilot nomi">
+        </div>
+        <div class="form-group">
+          <label>INN</label>
+          <input type="text" name="inn" value="{{ k.inn if k else '' }}" placeholder="INN">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Turi</label>
+          <select name="turi">
+            <option value="yetkazuvchi" {% if not k or k.turi=='yetkazuvchi' %}selected{% endif %}>📦 Yetkazib beruvchi</option>
+            <option value="subpudrat"   {% if k and k.turi=='subpudrat' %}selected{% endif %}>🔧 Subpudratchi</option>
+            <option value="ikkalasi"    {% if k and k.turi=='ikkalasi' %}selected{% endif %}>📦🔧 Ikkalasi</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Telefon</label>
+          <input type="text" name="telefon" value="{{ k.telefon if k else '' }}" placeholder="+998 ...">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Manzil</label>
+          <input type="text" name="manzil" value="{{ k.manzil if k else '' }}" placeholder="Manzil">
+        </div>
+        <div class="form-group" style="justify-content:flex-end;padding-top:24px">
+          <label>
+            <input type="checkbox" name="qqs_tolovchi" {% if not k or k.qqs_tolovchi %}checked{% endif %}>
+            &nbsp;QQS to'lovchi
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <a href="{{ url_for('kontragentlar_list') }}" class="btn">Bekor qilish</a>
+      <button type="submit" class="btn btn-primary">{% if k %}✅ Saqlash{% else %}+ Qo'shish{% endif %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Bank operatsiyalari{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>🏦 Bank operatsiyalari</h1>
+  <a href="{{ url_for('bank_yangi') }}" class="btn btn-primary">+ Yangi operatsiya</a>
+</div>
+
+<div class="filter-bar">
+  <form method="GET" class="filter-form">
+    <input type="text" name="q" value="{{ q }}" placeholder="🔍 Raqam yoki izoh...">
+    <select name="korxona_id">
+      <option value="">Barcha korxonalar</option>
+      {% for k in korxonalar %}
+      <option value="{{ k.id }}" {% if korxona_id|string==k.id|string %}selected{% endif %}>{{ k.nomi }}</option>
+      {% endfor %}
+    </select>
+    <select name="turi">
+      <option value="">Barcha</option>
+      <option value="kirim"  {% if turi=='kirim' %}selected{% endif %}>⬇️ Kirim</option>
+      <option value="chiqim" {% if turi=='chiqim' %}selected{% endif %}>⬆️ Chiqim</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Qidirish</button>
+    <a href="{{ url_for('bank_list') }}" class="btn">Tozalash</a>
+  </form>
+</div>
+
+{% if operatsiyalar %}
+<div class="summary-bar">
+  <div class="summary-item"><span class="summary-label">Jami operatsiyalar:</span><span class="summary-value">{{ operatsiyalar|length }} ta</span></div>
+  <div class="summary-item"><span class="summary-label">⬇️ Kirim:</span><span class="summary-value green">{{ "{:,.0f}".format(jami_kirim) }} so'm</span></div>
+  <div class="summary-item"><span class="summary-label">⬆️ Chiqim:</span><span class="summary-value" style="color:#ef4444">{{ "{:,.0f}".format(jami_chiqim) }} so'm</span></div>
+  <div class="summary-item"><span class="summary-label">Saldo:</span>
+    <span class="summary-value {% if saldo >= 0 %}blue{% else %}{% endif %}">{{ "{:,.0f}".format(saldo) }} so'm</span>
+  </div>
+</div>
+
+<table class="table">
+  <thead>
+    <tr><th>№ To'lov</th><th>Sana</th><th>Korxona</th><th>Kontragent</th>
+    <th>Maqsad</th><th>Tur</th><th>Summa</th><th>Provodka</th><th>Amallar</th></tr>
+  </thead>
+  <tbody>
+    {% for o in operatsiyalar %}
+    <tr>
+      <td><strong>{{ o.raqam or '—' }}</strong></td>
+      <td>{{ o.sana }}</td>
+      <td><small>{{ o.korxona.nomi }}</small></td>
+      <td><small>{{ o.kontragent.nomi if o.kontragent else '—' }}</small></td>
+      <td><small>
+        {% if o.maqsad=='material_uchun' %}📦 Material uchun
+        {% elif o.maqsad=='subpudrat_uchun' %}🔧 Subpudrat uchun
+        {% elif o.maqsad=='soliq' %}🏛️ Soliq
+        {% elif o.maqsad=='ish_haqi' %}👷 Ish haqi
+        {% elif o.maqsad=='avans_kirim' %}⬇️ Avans (kirim)
+        {% elif o.maqsad=='shartnoma_tolovi' %}📋 Shartnoma to'lovi
+        {% else %}📄 Boshqa{% endif %}
+      </small></td>
+      <td>
+        {% if o.turi=='kirim' %}<span class="badge green">⬇️ Kirim</span>
+        {% else %}<span class="badge red">⬆️ Chiqim</span>{% endif %}
+      </td>
+      <td><strong>{{ "{:,.0f}".format(o.summa) }}</strong></td>
+      <td>
+        <span class="provodka-mini">
+          <span class="provodka-dt">Дт {{ o.dt_hisob }}</span>
+          <span class="provodka-kt">Кт {{ o.kt_hisob }}</span>
+        </span>
+      </td>
+      <td>
+        <a href="{{ url_for('bank_tahrir', oid=o.id) }}" class="btn btn-sm">✏️</a>
+        <a href="{{ url_for('bank_ochirish', oid=o.id) }}" class="btn btn-sm btn-danger"
+           onclick="return confirm('O\'chirmoqchimisiz?')">🗑️</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  <div style="font-size:48px">🏦</div>
+  <p>Hali bank operatsiyasi qo'shilmagan.</p>
+  <a href="{{ url_for('bank_yangi') }}" class="btn btn-primary">+ Yangi operatsiya</a>
+</div>
+{% endif %}
+{% endblock %}

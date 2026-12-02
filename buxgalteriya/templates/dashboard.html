@@ -26,14 +26,14 @@
   <div class="stat-card orange">
     <div class="stat-icon">📦</div>
     <div class="stat-info">
-      <div class="stat-number">—</div>
+      <div class="stat-number">{{ jami_kirim }}</div>
       <div class="stat-label">Kirim hujjatlari</div>
     </div>
   </div>
   <div class="stat-card purple">
     <div class="stat-icon">🏦</div>
     <div class="stat-info">
-      <div class="stat-number">—</div>
+      <div class="stat-number">{{ jami_bank }}</div>
       <div class="stat-label">Bank operatsiyalari</div>
     </div>
   </div>
@@ -54,17 +54,25 @@
     <span class="quick-icon">🏛️</span>
     <span>Buyurtmachilar</span>
   </a>
-  <a href="#" class="quick-card disabled">
+  <a href="{{ url_for('kontragentlar_list') }}" class="quick-card">
+    <span class="quick-icon">🏭</span>
+    <span>Kontragentlar</span>
+  </a>
+  <a href="{{ url_for('kirim_list') }}" class="quick-card">
     <span class="quick-icon">📦</span>
-    <span>Kirim hujjatlari<br><small>tez orada</small></span>
+    <span>Kirim hujjatlari</span>
   </a>
-  <a href="#" class="quick-card disabled">
+  <a href="{{ url_for('bank_list') }}" class="quick-card">
     <span class="quick-icon">🏦</span>
-    <span>Bank<br><small>tez orada</small></span>
+    <span>Bank</span>
   </a>
-  <a href="#" class="quick-card disabled">
+  <a href="{{ url_for('xodimlar_list') }}" class="quick-card">
     <span class="quick-icon">👷</span>
-    <span>Ish haqi<br><small>tez orada</small></span>
+    <span>Xodimlar</span>
+  </a>
+  <a href="{{ url_for('ishhaqi_list') }}" class="quick-card">
+    <span class="quick-icon">💰</span>
+    <span>Ish haqi</span>
   </a>
   <a href="#" class="quick-card disabled">
     <span class="quick-icon">📊</span>

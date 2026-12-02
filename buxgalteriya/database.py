@@ -106,3 +106,154 @@ class Shartnoma(db.Model):
 
     def __repr__(self):
         return f'<Shartnoma {self.raqam}>'
+
+# ─────────────────────────────────────────
+# KONTRAGENT (yetkazib beruvchi / subpudrat)
+# ─────────────────────────────────────────
+class Kontragent(db.Model):
+    __tablename__ = 'kontragentlar'
+    id       = db.Column(db.Integer, primary_key=True)
+    nomi     = db.Column(db.String(200), nullable=False)
+    inn      = db.Column(db.String(20))
+    turi     = db.Column(db.String(30), default='yetkazuvchi')
+    # yetkazuvchi | subpudrat | ikkalasi
+    qqs_tolovchi = db.Column(db.Boolean, default=True)
+    telefon  = db.Column(db.String(30))
+    manzil   = db.Column(db.String(200))
+    faol     = db.Column(db.Boolean, default=True)
+    yaratildi= db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f'<Kontragent {self.nomi}>'
+
+# ─────────────────────────────────────────
+# KIRIM HUJJATI (Поступление)
+# ─────────────────────────────────────────
+class KirimHujjat(db.Model):
+    __tablename__ = 'kirim_hujjatlar'
+    id             = db.Column(db.Integer, primary_key=True)
+    raqam          = db.Column(db.String(100))                        # hujjat raqami
+    sana           = db.Column(db.Date, nullable=False)
+    korxona_id     = db.Column(db.Integer, db.ForeignKey('korxonalar.id'), nullable=False)
+    kontragent_id  = db.Column(db.Integer, db.ForeignKey('kontragentlar.id'), nullable=False)
+    shartnoma_id   = db.Column(db.Integer, db.ForeignKey('shartnomalar.id'), nullable=True)
+
+    turi           = db.Column(db.String(30), default='material')
+    # material | xizmat | subpudrat | asosiy_vosita
+
+    summa_bez_qqs  = db.Column(db.Float, default=0)
+    qqs_summa      = db.Column(db.Float, default=0)
+    jami_summa     = db.Column(db.Float, default=0)
+    qqs_stavka     = db.Column(db.Float, default=12.0)
+    qqs_bor        = db.Column(db.Boolean, default=True)
+
+    # 1C hisob raqamlari
+    dt_hisob       = db.Column(db.String(10), default='2010')  # Дт (xarajat)
+    kt_hisob       = db.Column(db.String(10), default='6010')  # Кт (kreditor)
+
+    izoh           = db.Column(db.Text)
+    yaratildi      = db.Column(db.DateTime, default=datetime.utcnow)
+
+    korxona        = db.relationship('Korxona',    backref='kirim_hujjatlar')
+    kontragent     = db.relationship('Kontragent', backref='kirim_hujjatlar')
+    shartnoma      = db.relationship('Shartnoma',  backref='kirim_hujjatlar')
+
+    def __repr__(self):
+        return f'<KirimHujjat {self.raqam}>'
+
+# ─────────────────────────────────────────
+# BANK OPERATSIYASI
+# ─────────────────────────────────────────
+class BankOperatsiya(db.Model):
+    __tablename__ = 'bank_operatsiyalar'
+    id            = db.Column(db.Integer, primary_key=True)
+    raqam         = db.Column(db.String(100))                   # to'lov topshiriqnoma №
+    sana          = db.Column(db.Date, nullable=False)
+    korxona_id    = db.Column(db.Integer, db.ForeignKey('korxonalar.id'), nullable=False)
+    kontragent_id = db.Column(db.Integer, db.ForeignKey('kontragentlar.id'), nullable=True)
+    shartnoma_id  = db.Column(db.Integer, db.ForeignKey('shartnomalar.id'), nullable=True)
+
+    turi          = db.Column(db.String(30), default='chiqim')
+    # chiqim | kirim
+    # chiqim: материал учун, субпудрат учун, солиқ, ish haqi, boshqa
+    # kirim:  buyurtmachidan avans, shartnoma to'lovi
+
+    maqsad        = db.Column(db.String(50), default='material_uchun')
+    # material_uchun | subpudrat_uchun | soliq | ish_haqi | avans_kirim | shartnoma_tolovi | boshqa
+
+    summa         = db.Column(db.Float, default=0)
+    valyuta       = db.Column(db.String(10), default='UZS')
+
+    # 1C hisob raqamlari
+    dt_hisob      = db.Column(db.String(10), default='6010')
+    kt_hisob      = db.Column(db.String(10), default='5110')
+
+    izoh          = db.Column(db.Text)
+    yaratildi     = db.Column(db.DateTime, default=datetime.utcnow)
+
+    korxona       = db.relationship('Korxona',    backref='bank_operatsiyalar')
+    kontragent    = db.relationship('Kontragent', backref='bank_operatsiyalar')
+    shartnoma     = db.relationship('Shartnoma',  backref='bank_operatsiyalar')
+
+    def __repr__(self):
+        return f'<Bank {self.raqam} {self.summa}>'
+
+# ─────────────────────────────────────────
+# XODIM
+# ─────────────────────────────────────────
+class Xodim(db.Model):
+    __tablename__ = 'xodimlar'
+    id          = db.Column(db.Integer, primary_key=True)
+    korxona_id  = db.Column(db.Integer, db.ForeignKey('korxonalar.id'), nullable=False)
+    fio         = db.Column(db.String(150), nullable=False)
+    lavozim     = db.Column(db.String(100))
+    pasport     = db.Column(db.String(30))
+    jshshir     = db.Column(db.String(20))           # JSHSHIR (14 raqam)
+    hisob_raqam = db.Column(db.String(30))           # plastik karta / hisob raqam
+    bank_nomi   = db.Column(db.String(100))
+    ish_haqqi   = db.Column(db.Float, default=0)     # oylik maosh
+    faol        = db.Column(db.Boolean, default=True)
+    yaratildi   = db.Column(db.DateTime, default=datetime.utcnow)
+
+    korxona     = db.relationship('Korxona', backref='xodimlar')
+
+    def __repr__(self):
+        return f'<Xodim {self.fio}>'
+
+# ─────────────────────────────────────────
+# ISH HAQI HISOBLASH (oylik vedomost)
+# ─────────────────────────────────────────
+class IshHaqqi(db.Model):
+    __tablename__ = 'ish_haqqilar'
+    id            = db.Column(db.Integer, primary_key=True)
+    korxona_id    = db.Column(db.Integer, db.ForeignKey('korxonalar.id'), nullable=False)
+    xodim_id      = db.Column(db.Integer, db.ForeignKey('xodimlar.id'), nullable=False)
+    yil           = db.Column(db.Integer, nullable=False)
+    oy            = db.Column(db.Integer, nullable=False)          # 1-12
+
+    # Hisoblash
+    maosh         = db.Column(db.Float, default=0)                 # oylik maosh
+    qoshimcha     = db.Column(db.Float, default=0)                 # qo'shimcha to'lov
+    jami_hisoblangan = db.Column(db.Float, default=0)              # jami hisoblangan
+
+    # Ushlab qolish
+    jshds         = db.Column(db.Float, default=0)                 # JShDS 12%
+    ijtimoiy_soliq= db.Column(db.Float, default=0)                 # Ijtimoiy soliq 12%
+    boshqa_ushlab = db.Column(db.Float, default=0)
+
+    # To'lash
+    qolga_beriladigan = db.Column(db.Float, default=0)             # qo'lga beriladigan
+    tolov_turi    = db.Column(db.String(20), default='perechisleniya')
+    # perechisleniya | kassa
+
+    holat         = db.Column(db.String(20), default='hisoblangan')
+    # hisoblangan | tolangan
+
+    izoh          = db.Column(db.Text)
+    yaratildi     = db.Column(db.DateTime, default=datetime.utcnow)
+
+    korxona       = db.relationship('Korxona', backref='ish_haqqilar')
+    xodim         = db.relationship('Xodim',   backref='ish_haqqilar')
+
+    def __repr__(self):
+        return f'<IshHaqqi {self.xodim_id} {self.yil}/{self.oy}>'

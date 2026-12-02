@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Xodimlar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>👷 Xodimlar</h1>
+  <a href="{{ url_for('xodim_yangi') }}" class="btn btn-primary">+ Yangi xodim</a>
+</div>
+
+<div class="filter-bar">
+  <form method="GET" class="filter-form">
+    <select name="korxona_id">
+      <option value="">Barcha korxonalar</option>
+      {% for k in korxonalar %}
+      <option value="{{ k.id }}" {% if korxona_id|string==k.id|string %}selected{% endif %}>{{ k.nomi }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">Ko'rsatish</button>
+    <a href="{{ url_for('xodimlar_list') }}" class="btn">Barchasi</a>
+  </form>
+</div>
+
+{% if xodimlar %}
+<table class="table">
+  <thead>
+    <tr><th>#</th><th>FIO</th><th>Korxona</th><th>Lavozim</th><th>Oylik maosh</th><th>Hisob raqam</th><th>Amallar</th></tr>
+  </thead>
+  <tbody>
+    {% for x in xodimlar %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td><strong>{{ x.fio }}</strong></td>
+      <td><small>{{ x.korxona.nomi }}</small></td>
+      <td>{{ x.lavozim or '—' }}</td>
+      <td><strong>{{ "{:,.0f}".format(x.ish_haqqi) }}</strong> so'm</td>
+      <td><code>{{ x.hisob_raqam or '—' }}</code></td>
+      <td>
+        <a href="{{ url_for('xodim_tahrir', xid=x.id) }}" class="btn btn-sm">✏️</a>
+        <a href="{{ url_for('xodim_ochirish', xid=x.id) }}" class="btn btn-sm btn-danger"
+           onclick="return confirm('{{ x.fio }} ni o\'chirmoqchimisiz?')">🗑️</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  <div style="font-size:48px">👷</div>
+  <p>Hali xodim qo'shilmagan.</p>
+  <a href="{{ url_for('xodim_yangi') }}" class="btn btn-primary">+ Xodim qo'shish</a>
+</div>
+{% endif %}
+{% endblock %}
