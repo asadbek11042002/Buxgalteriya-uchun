@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}Shartnoma {{ s.raqam }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>📋 Shartnoma № {{ s.raqam }}</h1>
+  <div style="display:flex;gap:8px">
+    <a href="{{ url_for('shartnomalar_list') }}" class="btn">← Orqaga</a>
+    <a href="{{ url_for('shartnoma_tahrir', sid=s.id) }}" class="btn btn-primary">✏️ Tahrirlash</a>
+  </div>
+</div>
+
+<div class="detail-grid">
+
+  <!-- ASOSIY MA'LUMOTLAR -->
+  <div class="detail-card">
+    <div class="detail-card-title">📄 Shartnoma</div>
+    <table class="detail-table">
+      <tr><td>Raqam</td><td><strong>{{ s.raqam }}</strong></td></tr>
+      <tr><td>Sana</td><td>{{ s.sana }}</td></tr>
+      <tr><td>Turi</td><td>
+        {% if s.turi == 'tender' %}🏆 Tender
+        {% elif s.turi == 'davlat_xaridi' %}🏛️ Davlat xaridi
+        {% elif s.turi == 'subpudrat' %}🔧 Subpudrat
+        {% else %}📄 Oddiy{% endif %}
+      </td></tr>
+      <tr><td>Holat</td><td>
+        {% if s.holat == 'faol' %}<span class="badge green">Faol</span>
+        {% elif s.holat == 'bajarilgan' %}<span class="badge blue">Bajarilgan</span>
+        {% elif s.holat == 'toxtatilgan' %}<span class="badge red">To'xtatilgan</span>
+        {% else %}<span class="badge">{{ s.holat }}</span>{% endif %}
+      </td></tr>
+    </table>
+    <!-- Holat o'zgartirish -->
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <a href="{{ url_for('shartnoma_holat', sid=s.id, holat='faol') }}"
+         class="btn btn-sm {% if s.holat=='faol' %}btn-primary{% endif %}">Faol</a>
+      <a href="{{ url_for('shartnoma_holat', sid=s.id, holat='bajarilgan') }}"
+         class="btn btn-sm {% if s.holat=='bajarilgan' %}btn-primary{% endif %}">Bajarilgan</a>
+      <a href="{{ url_for('shartnoma_holat', sid=s.id, holat='toxtatilgan') }}"
+         class="btn btn-sm {% if s.holat=='toxtatilgan' %}btn-primary{% endif %}">To'xtatilgan</a>
+    </div>
+  </div>
+
+  <!-- KORXONA VA BUYURTMACHI -->
+  <div class="detail-card">
+    <div class="detail-card-title">🏢 Tomonlar</div>
+    <table class="detail-table">
+      <tr><td>Bizning korxona</td><td><strong>{{ s.korxona.nomi }}</strong></td></tr>
+      <tr><td>INN</td><td>{{ s.korxona.inn or '—' }}</td></tr>
+      <tr><td>Buyurtmachi</td><td><strong>{{ s.buyurtmachi.nomi }}</strong></td></tr>
+      <tr><td>Buyurtmachi INN</td><td>{{ s.buyurtmachi.inn or '—' }}</td></tr>
+    </table>
+  </div>
+
+  <!-- OBYEKT -->
+  <div class="detail-card">
+    <div class="detail-card-title">🏗️ Qurilish obyekti</div>
+    <table class="detail-table">
+      <tr><td>Obyekt nomi</td><td><strong>{{ s.obyekt_nomi or '—' }}</strong></td></tr>
+      <tr><td>Ish turi</td><td>{{ s.ish_turi or '—' }}</td></tr>
+      <tr><td>Manzil</td><td>{{ s.obyekt_manzil or '—' }}</td></tr>
+      <tr><td>Boshlanish</td><td>{{ s.boshlanish_sana or '—' }}</td></tr>
+      <tr><td>Tugash</td><td>{{ s.tugash_sana or '—' }}</td></tr>
+    </table>
+  </div>
+
+  <!-- MOLIYAVIY -->
+  <div class="detail-card">
+    <div class="detail-card-title">💰 Moliyaviy</div>
+    <table class="detail-table">
+      <tr><td>Summa (QQSsiz)</td><td><strong>{{ "{:,.0f}".format(s.summa_bez_qqs) }} so'm</strong></td></tr>
+      <tr><td>QQS ({{ s.qqs_stavka }}%)</td><td>
+        {% if s.qqs_bor %}
+          <span style="color:#16a34a">{{ "{:,.0f}".format(s.qqs_summa) }} so'm</span>
+        {% else %}
+          <span class="badge">Bez NDS</span>
+        {% endif %}
+      </td></tr>
+      <tr class="total-row"><td><strong>JAMI</strong></td><td>
+        <strong style="font-size:16px;color:#1a1a2e">{{ "{:,.0f}".format(s.jami_summa) }} so'm</strong>
+      </td></tr>
+    </table>
+  </div>
+
+</div>
+
+{% if s.izoh %}
+<div class="detail-card" style="margin-top:16px">
+  <div class="detail-card-title">📝 Izoh</div>
+  <p>{{ s.izoh }}</p>
+</div>
+{% endif %}
+
+<!-- 1C PROVODKA -->
+<div class="detail-card provodka-card" style="margin-top:16px">
+  <div class="detail-card-title">🖥️ 1C Provodka (shartnoma bo'yicha avans kelganda)</div>
+  <div class="provodka-box">
+    <div class="provodka-row">
+      <span class="provodka-dt">Дт 5110</span>
+      <span class="provodka-kt">Кт 6310</span>
+      <span class="provodka-sum">{{ "{:,.0f}".format(s.jami_summa) }} so'm</span>
+      <span class="provodka-desc">— buyurtmachidan avans keldi</span>
+    </div>
+    {% if s.qqs_bor %}
+    <div class="provodka-row">
+      <span class="provodka-dt">Дт 6310</span>
+      <span class="provodka-kt">Кт 6410</span>
+      <span class="provodka-sum">{{ "{:,.0f}".format(s.qqs_summa) }} so'm</span>
+      <span class="provodka-desc">— avans QQS (12%)</span>
+    </div>
+    {% endif %}
+    <div class="provodka-note">
+      <strong>1C:</strong> Банк и касса → Банковские выписки → Поступление на расчетный счет<br>
+      Вид операции: <strong>Оплата от покупателя</strong> | Договор: shartnoma raqamini tanlang
+    </div>
+  </div>
+</div>
+
+{% endblock %}

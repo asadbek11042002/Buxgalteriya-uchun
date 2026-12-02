@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+{% block title %}Bosh sahifa{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>🏠 Bosh sahifa</h1>
+  <p>Xush kelibsiz, <strong>{{ current_user.full_name or current_user.username }}</strong>!</p>
+</div>
+
+<!-- STATISTIKA KARTALAR -->
+<div class="stat-grid">
+  <div class="stat-card blue">
+    <div class="stat-icon">🏢</div>
+    <div class="stat-info">
+      <div class="stat-number">{{ jami_korxona }}</div>
+      <div class="stat-label">Korxonalar</div>
+    </div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">📋</div>
+    <div class="stat-info">
+      <div class="stat-number">{{ jami_shartnoma }}</div>
+      <div class="stat-label">Faol shartnomalar</div>
+    </div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-icon">🧾</div>
+    <div class="stat-info">
+      <div class="stat-number">{{ jami_ehf }}</div>
+      <div class="stat-label">EHF (chiqim)</div>
+    </div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-icon">💳</div>
+    <div class="stat-info">
+      <div class="stat-number">{{ jami_avans }}</div>
+      <div class="stat-label">Ochiq avanslar</div>
+    </div>
+  </div>
+</div>
+
+<!-- TEZKOR HAVOLALAR -->
+<div class="section-title">Tezkor kirish</div>
+<div class="quick-grid">
+  <a href="{{ url_for('korxonalar_list') }}" class="quick-card">
+    <span class="quick-icon">🏢</span>
+    <span>Korxonalar</span>
+  </a>
+  <a href="{{ url_for('shartnomalar_list') }}" class="quick-card">
+    <span class="quick-icon">📋</span>
+    <span>Shartnomalar</span>
+  </a>
+  <a href="{{ url_for('buyurtmachilar_list') }}" class="quick-card">
+    <span class="quick-icon">🏛️</span>
+    <span>Buyurtmachilar</span>
+  </a>
+  <a href="{{ url_for('kontragentlar_list') }}" class="quick-card">
+    <span class="quick-icon">🏭</span>
+    <span>Kontragentlar</span>
+  </a>
+  <a href="{{ url_for('kirim_list') }}" class="quick-card">
+    <span class="quick-icon">📦</span>
+    <span>Kirim hujjatlari</span>
+  </a>
+  <a href="{{ url_for('ehf_list') }}" class="quick-card">
+    <span class="quick-icon">🧾</span>
+    <span>EHF</span>
+  </a>
+  <a href="{{ url_for('bank_list') }}" class="quick-card">
+    <span class="quick-icon">🏦</span>
+    <span>Bank</span>
+  </a>
+  <a href="{{ url_for('kassa_list') }}" class="quick-card">
+    <span class="quick-icon">💵</span>
+    <span>Kassa</span>
+  </a>
+  <a href="{{ url_for('avans_list') }}" class="quick-card">
+    <span class="quick-icon">💳</span>
+    <span>Avanslar</span>
+  </a>
+  <a href="{{ url_for('xodimlar_list') }}" class="quick-card">
+    <span class="quick-icon">👷</span>
+    <span>Xodimlar</span>
+  </a>
+  <a href="{{ url_for('ishhaqi_list') }}" class="quick-card">
+    <span class="quick-icon">💰</span>
+    <span>Ish haqi</span>
+  </a>
+  <a href="{{ url_for('qqs_hisobi') }}" class="quick-card">
+    <span class="quick-icon">📊</span>
+    <span>QQS hisobi</span>
+  </a>
+  <a href="{{ url_for('hisobotlar') }}" class="quick-card">
+    <span class="quick-icon">📁</span>
+    <span>Hisobotlar</span>
+  </a>
+  <a href="{{ url_for('export_bosh') }}" class="quick-card">
+    <span class="quick-icon">💾</span>
+    <span>1C Export</span>
+  </a>
+</div>
+
+<!-- OXIRGI SHARTNOMALAR -->
+{% if oxirgi_shartnomalar %}
+<div class="section-title">Oxirgi shartnomalar
+  <a href="{{ url_for('shartnomalar_list') }}" class="btn btn-sm" style="margin-left:12px">Barchasini ko'rish →</a>
+</div>
+<table class="table">
+  <thead>
+    <tr>
+      <th>№ Shartnoma</th>
+      <th>Korxona</th>
+      <th>Buyurtmachi</th>
+      <th>Obyekt</th>
+      <th>Jami summa</th>
+      <th>Holat</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for s in oxirgi_shartnomalar %}
+    <tr>
+      <td><strong>{{ s.raqam }}</strong><br><small>{{ s.sana }}</small></td>
+      <td>{{ s.korxona.nomi }}</td>
+      <td>{{ s.buyurtmachi.nomi }}</td>
+      <td>{{ s.obyekt_nomi or '—' }}</td>
+      <td><strong>{{ "{:,.0f}".format(s.jami_summa) }}</strong> so'm</td>
+      <td>
+        {% if s.holat == 'faol' %}<span class="badge green">Faol</span>
+        {% elif s.holat == 'bajarilgan' %}<span class="badge blue">Bajarilgan</span>
+        {% elif s.holat == 'toxtatilgan' %}<span class="badge red">To'xtatilgan</span>
+        {% else %}<span class="badge">{{ s.holat }}</span>{% endif %}
+      </td>
+      <td><a href="{{ url_for('shartnoma_detail', sid=s.id) }}" class="btn btn-sm">Ko'rish</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<!-- KORXONALAR RO'YXATI (qisqa) -->
+{% if korxonalar %}
+<div class="section-title">Korxonalar ro'yxati</div>
+<table class="table">
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Korxona nomi</th>
+      <th>INN</th>
+      <th>Direktor</th>
+      <th>QQS</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for k in korxonalar %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td><strong>{{ k.nomi }}</strong></td>
+      <td>{{ k.inn or '—' }}</td>
+      <td>{{ k.direktor or '—' }}</td>
+      <td><span class="badge green">{{ k.qqs_stavka }}%</span></td>
+      <td>
+        <a href="{{ url_for('korxona_tahrir', kid=k.id) }}" class="btn btn-sm">Tahrir</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  <p>Hali korxona qo'shilmagan.</p>
+  <a href="{{ url_for('korxona_yangi') }}" class="btn btn-primary">+ Korxona qo'shish</a>
+</div>
+{% endif %}
+
+{% endblock %}

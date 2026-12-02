@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>🏢 {{ title }}</h1>
+  <a href="{{ url_for('korxonalar_list') }}" class="btn">← Orqaga</a>
+</div>
+
+<div class="form-card">
+  <form method="POST">
+
+    <div class="form-section">
+      <div class="form-section-title">Asosiy ma'lumotlar</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Korxona nomi *</label>
+          <input type="text" name="nomi" value="{{ korxona.nomi if korxona else '' }}" required placeholder="Masalan: OOO Qurilish Invest">
+        </div>
+        <div class="form-group">
+          <label>INN</label>
+          <input type="text" name="inn" value="{{ korxona.inn if korxona else '' }}" placeholder="123456789">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>STIR</label>
+          <input type="text" name="stir" value="{{ korxona.stir if korxona else '' }}" placeholder="STIR raqami">
+        </div>
+        <div class="form-group">
+          <label>Manzil</label>
+          <input type="text" name="manzil" value="{{ korxona.manzil if korxona else '' }}" placeholder="Yuridik manzil">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Bank rekvizitlari</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Bank nomi</label>
+          <input type="text" name="bank_nomi" value="{{ korxona.bank_nomi if korxona else '' }}" placeholder="Masalan: Asaka bank">
+        </div>
+        <div class="form-group">
+          <label>MFO</label>
+          <input type="text" name="mfo" value="{{ korxona.mfo if korxona else '' }}" placeholder="00000">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Hisob raqam</label>
+          <input type="text" name="hisob_raqam" value="{{ korxona.hisob_raqam if korxona else '' }}" placeholder="2020800...">
+        </div>
+        <div class="form-group">
+          <label>Telefon</label>
+          <input type="text" name="telefon" value="{{ korxona.telefon if korxona else '' }}" placeholder="+998 90 000 00 00">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Mas'ul shaxslar</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Direktor (FIO)</label>
+          <input type="text" name="direktor" value="{{ korxona.direktor if korxona else '' }}" placeholder="Ismi Familiyasi">
+        </div>
+        <div class="form-group">
+          <label>Buxgalter (FIO)</label>
+          <input type="text" name="buxgalter" value="{{ korxona.buxgalter if korxona else '' }}" placeholder="Ismi Familiyasi">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{{ url_for('korxonalar_list') }}" class="btn">Bekor qilish</a>
+      <button type="submit" class="btn btn-primary">
+        {% if korxona %}✅ Saqlash{% else %}+ Qo'shish{% endif %}
+      </button>
+    </div>
+
+  </form>
+</div>
+
+{% endblock %}

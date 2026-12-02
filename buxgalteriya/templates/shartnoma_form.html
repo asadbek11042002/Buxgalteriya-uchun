@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>📋 {{ title }}</h1>
+  <a href="{{ url_for('shartnomalar_list') }}" class="btn">← Orqaga</a>
+</div>
+
+<div class="form-card">
+  <form method="POST" id="shartnoma-form">
+
+    <!-- 1. ASOSIY MA'LUMOTLAR -->
+    <div class="form-section">
+      <div class="form-section-title">📄 Shartnoma ma'lumotlari</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Shartnoma raqami *</label>
+          <input type="text" name="raqam" value="{{ s.raqam if s else '' }}" required
+                 placeholder="Masalan: 2024/145-sh">
+        </div>
+        <div class="form-group">
+          <label>Shartnoma sanasi *</label>
+          <input type="date" name="sana" value="{{ s.sana if s else today }}" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Shartnoma turi</label>
+          <select name="turi">
+            <option value="tender"        {% if s and s.turi=='tender' %}selected{% endif %}>Tender (davlat xaridi)</option>
+            <option value="davlat_xaridi" {% if s and s.turi=='davlat_xaridi' %}selected{% endif %}>Davlat xaridi (to'g'ridan)</option>
+            <option value="oddiy"         {% if s and s.turi=='oddiy' %}selected{% endif %}>Oddiy shartnoma</option>
+            <option value="subpudrat"     {% if s and s.turi=='subpudrat' %}selected{% endif %}>Subpudrat shartnomasi</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Holat</label>
+          <select name="holat">
+            <option value="faol"           {% if not s or s.holat=='faol' %}selected{% endif %}>Faol</option>
+            <option value="bajarilgan"     {% if s and s.holat=='bajarilgan' %}selected{% endif %}>Bajarilgan</option>
+            <option value="toxtatilgan"    {% if s and s.holat=='toxtatilgan' %}selected{% endif %}>To'xtatilgan</option>
+            <option value="bekor_qilingan" {% if s and s.holat=='bekor_qilingan' %}selected{% endif %}>Bekor qilingan</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. KORXONA VA BUYURTMACHI -->
+    <div class="form-section">
+      <div class="form-section-title">🏢 Korxona va buyurtmachi</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Bizning korxona *</label>
+          <select name="korxona_id" required>
+            <option value="">— Tanlang —</option>
+            {% for k in korxonalar %}
+            <option value="{{ k.id }}" {% if s and s.korxona_id==k.id %}selected{% endif %}>{{ k.nomi }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Buyurtmachi (zakazchik) *</label>
+          <select name="buyurtmachi_id" required>
+            <option value="">— Tanlang —</option>
+            {% for b in buyurtmachilar %}
+            <option value="{{ b.id }}" {% if s and s.buyurtmachi_id==b.id %}selected{% endif %}>{{ b.nomi }}</option>
+            {% endfor %}
+          </select>
+          <small><a href="{{ url_for('buyurtmachi_yangi') }}" target="_blank">+ Yangi buyurtmachi qo'shish</a></small>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. OBYEKT -->
+    <div class="form-section">
+      <div class="form-section-title">🏗️ Qurilish obyekti</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Obyekt nomi</label>
+          <input type="text" name="obyekt_nomi" value="{{ s.obyekt_nomi if s else '' }}"
+                 placeholder="Masalan: 45-maktab binosi ta'miri">
+        </div>
+        <div class="form-group">
+          <label>Ish turi</label>
+          <select name="ish_turi">
+            <option value="">— Tanlang —</option>
+            {% set tanlangan = s.ish_turi if s else '' %}
+            <option value="Umumqurilish ishlari"      {% if tanlangan=='Umumqurilish ishlari' %}selected{% endif %}>Umumqurilish ishlari</option>
+            <option value="Kapital ta'mirlash"         {% if tanlangan=="Kapital ta'mirlash" %}selected{% endif %}>Kapital ta'mirlash</option>
+            <option value="Qurilish-montaj ishlari"    {% if tanlangan=='Qurilish-montaj ishlari' %}selected{% endif %}>Qurilish-montaj ishlari</option>
+            <option value="Kommunikatsiya ishlari"     {% if tanlangan=='Kommunikatsiya ishlari' %}selected{% endif %}>Kommunikatsiya ishlari</option>
+            <option value="Yo'l qurilishi"             {% if tanlangan=="Yo'l qurilishi" %}selected{% endif %}>Yo'l qurilishi</option>
+            <option value="Muhandislik tarmoqlari"     {% if tanlangan=='Muhandislik tarmoqlari' %}selected{% endif %}>Muhandislik tarmoqlari</option>
+            <option value="Boshqa"                     {% if tanlangan=='Boshqa' %}selected{% endif %}>Boshqa</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Obyekt manzili</label>
+          <input type="text" name="obyekt_manzil" value="{{ s.obyekt_manzil if s else '' }}"
+                 placeholder="Viloyat, tuman, ko'cha">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Boshlanish sanasi</label>
+          <input type="date" name="boshlanish_sana" value="{{ s.boshlanish_sana if s else '' }}">
+        </div>
+        <div class="form-group">
+          <label>Tugash sanasi</label>
+          <input type="date" name="tugash_sana" value="{{ s.tugash_sana if s else '' }}">
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. MOLIYAVIY -->
+    <div class="form-section">
+      <div class="form-section-title">💰 Shartnoma summasi</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Summa (QQSsiz) — so'm *</label>
+          <input type="number" name="summa_bez_qqs" id="summa_bez_qqs"
+                 value="{{ s.summa_bez_qqs if s else '' }}"
+                 placeholder="0" step="0.01" min="0"
+                 oninput="hisoblash()" required>
+        </div>
+        <div class="form-group">
+          <label>QQS stavkasi (%)</label>
+          <select name="qqs_stavka" id="qqs_stavka" onchange="hisoblash()">
+            <option value="12" {% if not s or s.qqs_stavka==12 %}selected{% endif %}>12%</option>
+            <option value="0"  {% if s and s.qqs_stavka==0 %}selected{% endif %}>0%</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>
+            <input type="checkbox" name="qqs_bor" id="qqs_bor"
+                   {% if not s or s.qqs_bor %}checked{% endif %}
+                   onchange="hisoblash()">
+            &nbsp;QQS bor
+          </label>
+        </div>
+      </div>
+
+      <!-- Hisoblangan natijalar -->
+      <div class="calc-box">
+        <div class="calc-row">
+          <span>QQS summasi:</span>
+          <strong id="show_qqs">0 so'm</strong>
+        </div>
+        <div class="calc-row total">
+          <span>JAMI (QQS bilan):</span>
+          <strong id="show_jami">0 so'm</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. IZOH -->
+    <div class="form-section">
+      <div class="form-section-title">📝 Izoh</div>
+      <div class="form-group">
+        <textarea name="izoh" rows="3" placeholder="Qo'shimcha ma'lumot...">{{ s.izoh if s else '' }}</textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{{ url_for('shartnomalar_list') }}" class="btn">Bekor qilish</a>
+      <button type="submit" class="btn btn-primary">
+        {% if s %}✅ Saqlash{% else %}+ Qo'shish{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+function fmt(n) {
+  return new Intl.NumberFormat('uz-UZ').format(Math.round(n)) + ' so\'m';
+}
+function hisoblash() {
+  var summa   = parseFloat(document.getElementById('summa_bez_qqs').value) || 0;
+  var stavka  = parseFloat(document.getElementById('qqs_stavka').value) || 12;
+  var qqsBor  = document.getElementById('qqs_bor').checked;
+  var qqs     = qqsBor ? Math.round(summa * stavka / 100) : 0;
+  var jami    = summa + qqs;
+  document.getElementById('show_qqs').textContent  = fmt(qqs);
+  document.getElementById('show_jami').textContent = fmt(jami);
+}
+// Sahifa ochilganda hisoblash
+window.onload = function() {
+  {% if s %}
+  document.getElementById('show_qqs').textContent  = '{{ "{:,.0f}".format(s.qqs_summa) }} so\'m';
+  document.getElementById('show_jami').textContent = '{{ "{:,.0f}".format(s.jami_summa) }} so\'m';
+  {% endif %}
+};
+</script>
+{% endblock %}

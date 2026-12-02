@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Buyurtmachilar{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>🏛️ Buyurtmachilar</h1>
+  <a href="{{ url_for('buyurtmachi_yangi') }}" class="btn btn-primary">+ Yangi buyurtmachi</a>
+</div>
+
+{% if buyurtmachilar %}
+<table class="table">
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Tashkilot nomi</th>
+      <th>INN</th>
+      <th>Manzil</th>
+      <th>Telefon</th>
+      <th>Shartnomalar</th>
+      <th>Amallar</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for b in buyurtmachilar %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td><strong>{{ b.nomi }}</strong></td>
+      <td>{{ b.inn or '—' }}</td>
+      <td>{{ b.manzil or '—' }}</td>
+      <td>{{ b.telefon or '—' }}</td>
+      <td><span class="badge blue">{{ b.shartnomalar|length }} ta</span></td>
+      <td>
+        <a href="{{ url_for('buyurtmachi_tahrir', bid=b.id) }}" class="btn btn-sm">✏️ Tahrir</a>
+        <a href="{{ url_for('buyurtmachi_ochirish', bid=b.id) }}"
+           class="btn btn-sm btn-danger"
+           onclick="return confirm('{{ b.nomi }} ni o\'chirmoqchimisiz?')">🗑️</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  <div style="font-size:48px">🏛️</div>
+  <p>Hali buyurtmachi qo'shilmagan.</p>
+  <a href="{{ url_for('buyurtmachi_yangi') }}" class="btn btn-primary">+ Birinchi buyurtmachini qo'shish</a>
+</div>
+{% endif %}
+{% endblock %}

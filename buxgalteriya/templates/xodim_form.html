@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>👷 {{ title }}</h1>
+  <a href="{{ url_for('xodimlar_list') }}" class="btn">← Orqaga</a>
+</div>
+<div class="form-card">
+  <form method="POST">
+    <div class="form-section">
+      <div class="form-section-title">👤 Shaxsiy ma'lumotlar</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Korxona *</label>
+          <select name="korxona_id" required>
+            <option value="">— Tanlang —</option>
+            {% for k in korxonalar %}
+            <option value="{{ k.id }}" {% if x and x.korxona_id==k.id %}selected{% endif %}>{{ k.nomi }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>FIO *</label>
+          <input type="text" name="fio" value="{{ x.fio if x else '' }}" required placeholder="Familiya Ismi Sharifi">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Lavozim</label>
+          <input type="text" name="lavozim" value="{{ x.lavozim if x else '' }}" placeholder="Masalan: Ustaboshi">
+        </div>
+        <div class="form-group">
+          <label>Oylik maosh (so'm)</label>
+          <input type="number" name="ish_haqqi" value="{{ x.ish_haqqi if x else '' }}" placeholder="0" step="0.01" min="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Pasport seriya/raqami</label>
+          <input type="text" name="pasport" value="{{ x.pasport if x else '' }}" placeholder="AB1234567">
+        </div>
+        <div class="form-group">
+          <label>JSHSHIR (14 raqam)</label>
+          <input type="text" name="jshshir" value="{{ x.jshshir if x else '' }}" placeholder="12345678901234" maxlength="14">
+        </div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">🏦 Bank rekvizitlari (perechisleniya uchun)</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Bank nomi</label>
+          <input type="text" name="bank_nomi" value="{{ x.bank_nomi if x else '' }}" placeholder="Masalan: Kapitalbank">
+        </div>
+        <div class="form-group">
+          <label>Hisob raqam / Karta raqami</label>
+          <input type="text" name="hisob_raqam" value="{{ x.hisob_raqam if x else '' }}" placeholder="8600 **** **** ****">
+        </div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <a href="{{ url_for('xodimlar_list') }}" class="btn">Bekor qilish</a>
+      <button type="submit" class="btn btn-primary">{% if x %}✅ Saqlash{% else %}+ Qo'shish{% endif %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

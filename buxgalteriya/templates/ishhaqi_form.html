@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>👷 {{ title }}</h1>
+  <a href="{{ url_for('ishhaqi_list') }}" class="btn">← Orqaga</a>
+</div>
+
+<div class="form-card">
+  <form method="POST">
+
+    <div class="form-section">
+      <div class="form-section-title">👤 Xodim va davr</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Korxona *</label>
+          <select name="korxona_id" id="korxona_sel" required>
+            <option value="">— Tanlang —</option>
+            {% for k in korxonalar %}
+            <option value="{{ k.id }}" {% if ih and ih.korxona_id==k.id %}selected{% endif %}>{{ k.nomi }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Xodim *</label>
+          <select name="xodim_id" id="xodim_sel" required onchange="xodimMaoshiOl()">
+            <option value="">— Tanlang —</option>
+            {% for x in xodimlar %}
+            <option value="{{ x.id }}" data-maosh="{{ x.ish_haqqi }}"
+                    {% if ih and ih.xodim_id==x.id %}selected{% endif %}>
+              {{ x.fio }} ({{ x.korxona.nomi }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Yil *</label>
+          <select name="yil">
+            {% for y in range(2023, 2028) %}
+            <option value="{{ y }}" {% if ih and ih.yil==y or not ih and y==today.year %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Oy *</label>
+          <select name="oy">
+            {% set oylar = ['','Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentyabr','Oktyabr','Noyabr','Dekabr'] %}
+            {% for i in range(1,13) %}
+            <option value="{{ i }}" {% if ih and ih.oy==i or not ih and i==today.month %}selected{% endif %}>{{ oylar[i] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">💰 Hisoblash</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Oylik maosh (so'm)</label>
+          <input type="number" name="maosh" id="maosh" value="{{ ih.maosh if ih else '' }}"
+                 placeholder="0" step="0.01" min="0" oninput="hisoblash()">
+        </div>
+        <div class="form-group">
+          <label>Qo'shimcha to'lov (so'm)</label>
+          <input type="number" name="qoshimcha" id="qoshimcha" value="{{ ih.qoshimcha if ih else 0 }}"
+                 placeholder="0" step="0.01" min="0" oninput="hisoblash()">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>To'lash usuli</label>
+        <select name="tolov_turi">
+          <option value="perechisleniya" {% if not ih or ih.tolov_turi=='perechisleniya' %}selected{% endif %}>💳 Perechisleniya (bank orqali)</option>
+          <option value="kassa"          {% if ih and ih.tolov_turi=='kassa' %}selected{% endif %}>💵 Kassa (naqd)</option>
+        </select>
+      </div>
+
+      <!-- Avtomatik hisoblash natijalari -->
+      <div class="calc-box" style="margin-top:16px">
+        <div class="calc-row"><span>Jami hisoblangan:</span><strong id="show_jami_h" style="color:#1a1a2e">0 so'm</strong></div>
+        <div class="calc-row"><span>JShDS ({{ jshds_stavka }}%):</span><strong id="show_jshds" style="color:#f97316">0 so'm</strong></div>
+        <div class="calc-row"><span>Ijtimoiy soliq ({{ ijtimoiy_stavka }}%):</span><strong id="show_ijtimoiy" style="color:#f97316">0 so'm</strong></div>
+        <div class="calc-row" style="border-top:2px solid #bfdbfe;margin-top:8px;padding-top:10px">
+          <span style="font-size:15px"><strong>Qo'lga beriladigan:</strong></span>
+          <strong id="show_qolga" style="font-size:18px;color:#16a34a">0 so'm</strong>
+        </div>
+      </div>
+
+      <!-- 1C provodka ko'rsatmasi -->
+      <div class="provodka-note" style="margin-top:12px">
+        <strong>1C provodkalar:</strong><br>
+        <span class="provodka-dt">Дт 2010</span> / <span class="provodka-kt">Кт 6710</span> — ish haqi hisoblash<br>
+        <span class="provodka-dt">Дт 6710</span> / <span class="provodka-kt">Кт 6520</span> — JShDS (12%)<br>
+        <span class="provodka-dt">Дт 6710</span> / <span class="provodka-kt">Кт 6530</span> — Ijtimoiy soliq (12%)<br>
+        <span class="provodka-dt">Дт 6710</span> / <span class="provodka-kt">Кт 5110</span> — perechisleniya
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">📝 Izoh</div>
+      <div class="form-group">
+        <textarea name="izoh" rows="2" placeholder="Qo'shimcha ma'lumot...">{{ ih.izoh if ih else '' }}</textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{{ url_for('ishhaqi_list') }}" class="btn">Bekor qilish</a>
+      <button type="submit" class="btn btn-primary">✅ Hisoblash va saqlash</button>
+    </div>
+  </form>
+</div>
+
+<script>
+var JSHDS_S    = {{ jshds_stavka }} / 100;
+var IJTIMOIY_S = {{ ijtimoiy_stavka }} / 100;
+
+function fmt(n){ return new Intl.NumberFormat('uz-UZ').format(Math.round(n)) + ' so\'m'; }
+
+function hisoblash(){
+  var maosh     = parseFloat(document.getElementById('maosh').value) || 0;
+  var qoshimcha = parseFloat(document.getElementById('qoshimcha').value) || 0;
+  var jami      = maosh + qoshimcha;
+  var jshds     = Math.round(jami * JSHDS_S);
+  var ijtimoiy  = Math.round(jami * IJTIMOIY_S);
+  var qolga     = jami - jshds - ijtimoiy;
+  document.getElementById('show_jami_h').textContent   = fmt(jami);
+  document.getElementById('show_jshds').textContent    = fmt(jshds);
+  document.getElementById('show_ijtimoiy').textContent = fmt(ijtimoiy);
+  document.getElementById('show_qolga').textContent    = fmt(qolga);
+}
+
+function xodimMaoshiOl(){
+  var sel    = document.getElementById('xodim_sel');
+  var opt    = sel.options[sel.selectedIndex];
+  var maosh  = opt.dataset.maosh || 0;
+  document.getElementById('maosh').value = maosh;
+  hisoblash();
+}
+
+window.onload = function(){
+  {% if ih %}
+  document.getElementById('show_jami_h').textContent   = '{{ "{:,.0f}".format(ih.jami_hisoblangan) }} so\'m';
+  document.getElementById('show_jshds').textContent    = '{{ "{:,.0f}".format(ih.jshds) }} so\'m';
+  document.getElementById('show_ijtimoiy').textContent = '{{ "{:,.0f}".format(ih.ijtimoiy_soliq) }} so\'m';
+  document.getElementById('show_qolga').textContent    = '{{ "{:,.0f}".format(ih.qolga_beriladigan) }} so\'m';
+  {% endif %}
+};
+</script>
+{% endblock %}

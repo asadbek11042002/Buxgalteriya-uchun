@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% block title %}Avanslar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>💳 Avanslar</h1>
+  <a href="{{ url_for('avans_yangi') }}" class="btn btn-primary">+ Yangi avans</a>
+</div>
+
+<div class="filter-bar">
+  <form method="GET" class="filter-form">
+    <select name="korxona_id">
+      <option value="">Barcha korxonalar</option>
+      {% for k in korxonalar %}
+      <option value="{{ k.id }}" {% if korxona_id|string==k.id|string %}selected{% endif %}>{{ k.nomi }}</option>
+      {% endfor %}
+    </select>
+    <select name="turi">
+      <option value="">Barcha turlar</option>
+      <option value="buyurtmachidan" {% if turi=='buyurtmachidan' %}selected{% endif %}>⬇️ Buyurtmachidan</option>
+      <option value="xodimga"        {% if turi=='xodimga' %}selected{% endif %}>👷 Xodimga</option>
+    </select>
+    <select name="holat">
+      <option value="">Barcha holatlar</option>
+      <option value="ochiq"    {% if holat=='ochiq' %}selected{% endif %}>🟡 Ochiq</option>
+      <option value="yopilgan" {% if holat=='yopilgan' %}selected{% endif %}>✅ Yopilgan</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Ko'rsatish</button>
+    <a href="{{ url_for('avans_list') }}" class="btn">Tozalash</a>
+  </form>
+</div>
+
+{% if avanslar %}
+<div class="summary-bar">
+  <div class="summary-item"><span class="summary-label">Jami:</span><span class="summary-value">{{ avanslar|length }} ta</span></div>
+  <div class="summary-item"><span class="summary-label">🟡 Ochiq avanslar:</span>
+    <span class="summary-value" style="color:#d97706">{{ "{:,.0f}".format(jami_ochiq) }} so'm</span></div>
+  <div class="summary-item"><span class="summary-label">Avans QQS:</span>
+    <span class="summary-value" style="color:#f97316">{{ "{:,.0f}".format(jami_qqs) }} so'm</span></div>
+  <div class="summary-item"><span class="summary-label">✅ Yopilgan:</span>
+    <span class="summary-value green">{{ "{:,.0f}".format(jami_yopiq) }} so'm</span></div>
+</div>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>Sana</th><th>Korxona</th><th>Turi</th><th>Kim</th><th>Shartnoma</th>
+      <th>Summa</th><th>Avans QQS</th><th>To'lov usuli</th>
+      <th>Provodka</th><th>Holat</th><th>Amallar</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for a in avanslar %}
+    <tr>
+      <td>{{ a.sana }}</td>
+      <td><small>{{ a.korxona.nomi }}</small></td>
+      <td>
+        {% if a.turi=='buyurtmachidan' %}<span class="badge blue">⬇️ Buyurtmachidan</span>
+        {% elif a.turi=='xodimga' %}<span class="badge" style="background:#ede9fe;color:#7c3aed">👷 Xodimga</span>
+        {% else %}<span class="badge">Hisobdan chiqarish</span>{% endif %}
+      </td>
+      <td><small>
+        {% if a.buyurtmachi %}🏛️ {{ a.buyurtmachi.nomi }}
+        {% elif a.xodim %}👷 {{ a.xodim.fio }}
+        {% else %}—{% endif %}
+      </small></td>
+      <td><small>{{ a.shartnoma.raqam if a.shartnoma else '—' }}</small></td>
+      <td><strong>{{ "{:,.0f}".format(a.summa) }}</strong></td>
+      <td>
+        {% if a.qqs_bor and a.qqs_summa > 0 %}
+          <span class="badge" style="background:#fef3c7;color:#d97706">{{ "{:,.0f}".format(a.qqs_summa) }}</span>
+        {% else %}—{% endif %}
+      </td>
+      <td>{% if a.tolov_usuli=='bank' %}🏦 Bank{% else %}💵 Kassa{% endif %}</td>
+      <td>
+        <span class="provodka-mini">
+          <span class="provodka-dt">Дт {{ a.dt_hisob }}</span>
+          <span class="provodka-kt">Кт {{ a.kt_hisob }}</span>
+        </span>
+      </td>
+      <td>
+        {% if a.holat=='ochiq' %}
+          <span class="badge" style="background:#fef3c7;color:#d97706">🟡 Ochiq</span>
+        {% else %}
+          <span class="badge green">✅ Yopilgan</span>
+        {% endif %}
+      </td>
+      <td style="white-space:nowrap">
+        <a href="{{ url_for('avans_tahrir', aid=a.id) }}" class="btn btn-sm">✏️</a>
+        {% if a.holat=='ochiq' %}
+        <a href="{{ url_for('avans_yopish', aid=a.id) }}" class="btn btn-sm"
+           style="background:#dcfce7;border-color:#22c55e"
+           onclick="return confirm('Avansni yopmoqchimisiz?')" title="Hisobdan chiqarish">✅</a>
+        {% endif %}
+        <a href="{{ url_for('avans_ochirish', aid=a.id) }}" class="btn btn-sm btn-danger"
+           onclick="return confirm('O\'chirmoqchimisiz?')">🗑️</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<!-- 1C provodka -->
+<div class="detail-card provodka-card" style="margin-top:16px">
+  <div class="detail-card-title">🖥️ Avans provodkalari</div>
+  <div class="provodka-box">
+    <div class="provodka-row">
+      <span class="provodka-dt">Дт 5110</span><span class="provodka-kt">Кт 6310</span>
+      <span class="provodka-desc">— buyurtmachidan avans (bank)</span>
+    </div>
+    <div class="provodka-row">
+      <span class="provodka-dt">Дт 6310</span><span class="provodka-kt">Кт 6410</span>
+      <span class="provodka-desc">— avans QQS hisoblash (12% × avans / 1.12)</span>
+    </div>
+    <div class="provodka-row">
+      <span class="provodka-dt">Дт 4220</span><span class="provodka-kt">Кт 5110</span>
+      <span class="provodka-desc">— xodimga avans (bank orqali)</span>
+    </div>
+    <div class="provodka-row">
+      <span class="provodka-dt">Дт 4220</span><span class="provodka-kt">Кт 5010</span>
+      <span class="provodka-desc">— xodimga avans (kassadan naqd)</span>
+    </div>
+    <div class="provodka-row">
+      <span class="provodka-dt">Дт 6310</span><span class="provodka-kt">Кт 9030</span>
+      <span class="provodka-desc">— avans hisobdan chiqarish (qurilish xizmati ko'rsatildi)</span>
+    </div>
+    <div class="provodka-note">
+      <strong>1C:</strong> Банк и касса → Поступление на расчетный счет → Вид операции: <strong>Оплата от покупателя</strong><br>
+      Avans QQS: Операции → Регламентные операции НДС → Начисление НДС с авансов
+    </div>
+  </div>
+</div>
+
+{% else %}
+<div class="empty-state">
+  <div style="font-size:48px">💳</div>
+  <p>Hali avans qo'shilmagan.</p>
+  <a href="{{ url_for('avans_yangi') }}" class="btn btn-primary">+ Yangi avans</a>
+</div>
+{% endif %}
+{% endblock %}

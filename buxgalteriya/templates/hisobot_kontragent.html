@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Kontragentlar qarzdorligi{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>🏭 Kontragentlar qarzdorligi</h1>
+  <a href="{{ url_for('hisobotlar') }}" class="btn">← Orqaga</a>
+</div>
+
+<div class="filter-bar">
+  <form method="GET" class="filter-form">
+    <select name="korxona_id">
+      <option value="">Barcha korxonalar</option>
+      {% for k in korxonalar %}
+      <option value="{{ k.id }}" {% if korxona_id|string==k.id|string %}selected{% endif %}>{{ k.nomi }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">Ko'rsatish</button>
+  </form>
+</div>
+
+{% if natija %}
+{% set jami_qarz_u    = natija|sum(attribute='jami_qarz') %}
+{% set jami_tolandi_u = natija|sum(attribute='jami_tolandi') %}
+{% set jami_qoldiq_u  = natija|sum(attribute='qoldiq') %}
+
+<div class="summary-bar">
+  <div class="summary-item"><span class="summary-label">Kontragentlar:</span><span class="summary-value">{{ natija|length }} ta</span></div>
+  <div class="summary-item"><span class="summary-label">Jami qarz:</span><span class="summary-value blue">{{ "{:,.0f}".format(jami_qarz_u) }} so'm</span></div>
+  <div class="summary-item"><span class="summary-label">To'landi:</span><span class="summary-value green">{{ "{:,.0f}".format(jami_tolandi_u) }} so'm</span></div>
+  <div class="summary-item"><span class="summary-label">Qoldiq qarz:</span>
+    <span class="summary-value" style="color:{% if jami_qoldiq_u > 0 %}#ef4444{% else %}#16a34a{% endif %}">
+      {{ "{:,.0f}".format(jami_qoldiq_u) }} so'm
+    </span>
+  </div>
+</div>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>#</th><th>Kontragent</th><th>INN</th><th>Turi</th>
+      <th>Jami qarz (kirim)</th><th>To'landi (bank)</th>
+      <th>Qoldiq qarz</th><th>Holat</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for n in natija|sort(attribute='qoldiq', reverse=True) %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td><strong>{{ n.kontragent.nomi }}</strong></td>
+      <td>{{ n.kontragent.inn or '—' }}</td>
+      <td>
+        {% if n.kontragent.turi=='subpudrat' %}🔧 Subpudrat
+        {% elif n.kontragent.turi=='yetkazuvchi' %}📦 Yetkazuvchi
+        {% else %}📦🔧 Ikkalasi{% endif %}
+      </td>
+      <td>{{ "{:,.0f}".format(n.jami_qarz) }}</td>
+      <td style="color:#16a34a">{{ "{:,.0f}".format(n.jami_tolandi) }}</td>
+      <td>
+        <strong style="color:{% if n.qoldiq > 0 %}#ef4444{% else %}#16a34a{% endif %}">
+          {{ "{:,.0f}".format(n.qoldiq) }}
+        </strong>
+      </td>
+      <td>
+        {% if n.qoldiq <= 0 %}<span class="badge green">✅ To'liq to'landi</span>
+        {% elif n.qoldiq < n.jami_qarz %}<span class="badge" style="background:#fef3c7;color:#d97706">⚠️ Qisman</span>
+        {% else %}<span class="badge red">❌ To'lanmagan</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<!-- 1C ko'rsatma -->
+<div class="detail-card provodka-card" style="margin-top:16px">
+  <div class="detail-card-title">🖥️ 1C da tekshirish</div>
+  <div class="provodka-note" style="font-size:13px;line-height:1.9">
+    <strong>Qarzdorlik tekshirish:</strong><br>
+    1C → Отчеты → Оборотно-сальдовая ведомость по счету → <strong>Счет 6010</strong><br>
+    Группировка: по контрагентам<br><br>
+    <strong>Kredit qoldig'i</strong> = hali to'lanmagan qarz (Кт qoldiq)<br>
+    <strong>Debet qoldig'i</strong> = ortiqcha to'langan (avans)
+  </div>
+</div>
+
+{% else %}
+<div class="empty-state">
+  <div style="font-size:48px">🏭</div>
+  <p>Kontragentlar bo'yicha ma'lumot yo'q.</p>
+</div>
+{% endif %}
+{% endblock %}

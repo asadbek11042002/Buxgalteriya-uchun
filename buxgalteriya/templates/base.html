@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Buxgalteriya Tizimi{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+{% if current_user.is_authenticated %}
+<!-- ═══════════════ MENYU ═══════════════ -->
+<nav class="navbar">
+  <div class="nav-brand">📊 Buxgalteriya</div>
+  <ul class="nav-links">
+    <li><a href="{{ url_for('dashboard') }}" {% if request.endpoint=='dashboard' %}class="active"{% endif %}>🏠 Bosh sahifa</a></li>
+    <li><a href="{{ url_for('korxonalar_list') }}"    {% if 'korxona'      in request.endpoint %}class="active"{% endif %}>🏢 Korxonalar</a></li>
+    <li><a href="{{ url_for('shartnomalar_list') }}"  {% if 'shartnoma'    in request.endpoint %}class="active"{% endif %}>📋 Shartnomalar</a></li>
+    <li><a href="{{ url_for('kontragentlar_list') }}" {% if 'kontragent'   in request.endpoint %}class="active"{% endif %}>🏭 Kontragentlar</a></li>
+    <li><a href="{{ url_for('kirim_list') }}"         {% if request.endpoint=='kirim_list' or request.endpoint=='kirim_yangi' or request.endpoint=='kirim_tahrir' %}class="active"{% endif %}>📦 Kirim</a></li>
+    <li><a href="{{ url_for('ehf_list') }}"           {% if 'ehf'          in request.endpoint %}class="active"{% endif %}>🧾 EHF</a></li>
+    <li><a href="{{ url_for('bank_list') }}"          {% if request.endpoint=='bank_list' or request.endpoint=='bank_yangi' or request.endpoint=='bank_tahrir' %}class="active"{% endif %}>🏦 Bank</a></li>
+    <li><a href="{{ url_for('kassa_list') }}"         {% if 'kassa'        in request.endpoint %}class="active"{% endif %}>💵 Kassa</a></li>
+    <li><a href="{{ url_for('avans_list') }}"         {% if 'avans'        in request.endpoint %}class="active"{% endif %}>💳 Avans</a></li>
+    <li><a href="{{ url_for('xodimlar_list') }}"      {% if 'xodim'        in request.endpoint %}class="active"{% endif %}>👷 Xodimlar</a></li>
+    <li><a href="{{ url_for('ishhaqi_list') }}"       {% if 'ishhaqi'      in request.endpoint %}class="active"{% endif %}>💰 Ish haqi</a></li>
+    <li><a href="{{ url_for('qqs_hisobi') }}"         {% if 'qqs'          in request.endpoint %}class="active"{% endif %}>📊 QQS</a></li>
+    <li><a href="{{ url_for('hisobotlar') }}"         {% if 'hisobot'      in request.endpoint %}class="active"{% endif %}>📁 Hisobotlar</a></li>
+    <li><a href="{{ url_for('export_bosh') }}"        {% if 'export'       in request.endpoint %}class="active"{% endif %}>💾 1C Export</a></li>
+  </ul>
+  <div class="nav-user">
+    👤 {{ current_user.full_name or current_user.username }}
+    &nbsp;|&nbsp;
+    <a href="{{ url_for('logout') }}">Chiqish</a>
+  </div>
+</nav>
+{% endif %}
+
+<!-- ═══════════════ XABARLAR ═══════════════ -->
+<div class="container">
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
+{% block content %}{% endblock %}
+</div>
+
+</body>
+</html>

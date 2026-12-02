@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>💵 {{ title }}</h1>
+  <a href="{{ url_for('kassa_list') }}" class="btn">← Orqaga</a>
+</div>
+
+<div class="form-card">
+  <form method="POST">
+
+    <div class="form-section">
+      <div class="form-section-title">📄 Hujjat ma'lumotlari</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>PKO / RKO raqami</label>
+          <input type="text" name="raqam" value="{{ op.raqam if op else '' }}" placeholder="Masalan: PKO-125">
+        </div>
+        <div class="form-group">
+          <label>Sana *</label>
+          <input type="date" name="sana" value="{{ op.sana if op else today }}" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Korxona *</label>
+          <select name="korxona_id" required>
+            <option value="">— Tanlang —</option>
+            {% for k in korxonalar %}
+            <option value="{{ k.id }}" {% if op and op.korxona_id==k.id %}selected{% endif %}>{{ k.nomi }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Maqsad *</label>
+          <select name="maqsad" id="maqsad_kassa" onchange="provodkaYangilaymiz()" required>
+            <optgroup label="📥 PKO — KIRIM">
+              <option value="buyurtmachidan" {% if not op or op.maqsad=='buyurtmachidan' %}selected{% endif %}>⬇️ Buyurtmachidan naqd avans</option>
+              <option value="boshqa_kirim"   {% if op and op.maqsad=='boshqa_kirim' %}selected{% endif %}>📥 Boshqa kirim</option>
+            </optgroup>
+            <optgroup label="📤 RKO — CHIQIM">
+              <option value="ish_haqi"       {% if op and op.maqsad=='ish_haqi' %}selected{% endif %}>👷 Ish haqi (naqd)</option>
+              <option value="material_uchun" {% if op and op.maqsad=='material_uchun' %}selected{% endif %}>📦 Material uchun</option>
+              <option value="xizmat_uchun"   {% if op and op.maqsad=='xizmat_uchun' %}selected{% endif %}>🔧 Xizmat uchun</option>
+              <option value="avans_xodim"    {% if op and op.maqsad=='avans_xodim' %}selected{% endif %}>💳 Xodimga avans</option>
+              <option value="soliq"          {% if op and op.maqsad=='soliq' %}selected{% endif %}>🏛️ Soliq</option>
+              <option value="boshqa_chiqim"  {% if op and op.maqsad=='boshqa_chiqim' %}selected{% endif %}>📤 Boshqa chiqim</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">👤 Kim bilan</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Xodim (ixtiyoriy)</label>
+          <select name="xodim_id">
+            <option value="">— Tanlang —</option>
+            {% for x in xodimlar %}
+            <option value="{{ x.id }}" {% if op and op.xodim_id==x.id %}selected{% endif %}>{{ x.fio }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Kontragent (ixtiyoriy)</label>
+          <select name="kontragent_id">
+            <option value="">— Tanlang —</option>
+            {% for k in kontragentlar %}
+            <option value="{{ k.id }}" {% if op and op.kontragent_id==k.id %}selected{% endif %}>{{ k.nomi }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">💰 Summa</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Summa (so'm) *</label>
+          <input type="number" name="summa" value="{{ op.summa if op else '' }}"
+                 placeholder="0" step="0.01" min="0" required>
+        </div>
+        <div class="form-group">
+          <div class="calc-box">
+            <div class="calc-row">
+              <span>1C provodka:</span>
+              <span>
+                <span class="provodka-dt" id="show_dt_kassa">Дт {{ op.dt_hisob if op else '5010' }}</span> /
+                <span class="provodka-kt" id="show_kt_kassa">Кт {{ op.kt_hisob if op else '6310' }}</span>
+              </span>
+            </div>
+            <div class="calc-row">
+              <small id="kassa_izoh" style="color:#666">— buyurtmachidan naqd avans</small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="provodka-note">
+        <strong>1C:</strong> <span id="onec_kassa_yol">Банк и касса → Касса → Приходный кассовый ордер</span>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">📝 Izoh</div>
+      <div class="form-group">
+        <textarea name="izoh" rows="2" placeholder="To'lov maqsadi...">{{ op.izoh if op else '' }}</textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{{ url_for('kassa_list') }}" class="btn">Bekor qilish</a>
+      <button type="submit" class="btn btn-primary">{% if op %}✅ Saqlash{% else %}+ Qo'shish{% endif %}</button>
+    </div>
+  </form>
+</div>
+
+<script>
+var KASSA_INFO = {
+  buyurtmachidan: ['5010','6310','— buyurtmachidan naqd avans','Банк и касса → Касса → Приходный кассовый ордер'],
+  boshqa_kirim:   ['5010','9390','— boshqa naqd kirim',        'Банк и касса → Касса → Приходный кассовый ордер'],
+  ish_haqi:       ['6710','5010','— ish haqi naqd berish',     'Банк и касса → Касса → Расходный кассовый ордер'],
+  material_uchun: ['6010','5010','— material uchun naqd',      'Банк и касса → Касса → Расходный кассовый ордер'],
+  xizmat_uchun:   ['6010','5010','— xizmat uchun naqd',        'Банк и касса → Касса → Расходный кассовый ордер'],
+  avans_xodim:    ['4220','5010','— xodimga naqd avans',       'Банк и касса → Касса → Расходный кассовый ордер'],
+  soliq:          ['6410','5010','— soliq naqd',               'Банк и касса → Касса → Расходный кассовый ордер'],
+  boshqa_chiqim:  ['9430','5010','— boshqa naqd chiqim',       'Банк и касса → Касса → Расходный кассовый ордер'],
+};
+function provodkaYangilaymiz(){
+  var m    = document.getElementById('maqsad_kassa').value;
+  var info = KASSA_INFO[m] || ['—','—','',''];
+  document.getElementById('show_dt_kassa').textContent = 'Дт ' + info[0];
+  document.getElementById('show_kt_kassa').textContent = 'Кт ' + info[1];
+  document.getElementById('kassa_izoh').textContent    = info[2];
+  document.getElementById('onec_kassa_yol').textContent= info[3];
+}
+window.onload = provodkaYangilaymiz;
+</script>
+{% endblock %}

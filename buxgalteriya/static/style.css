@@ -1,0 +1,429 @@
+/* ═══════════════════════════════════════
+   BUXGALTERIYA TIZIMI — ASOSIY USLUB
+═══════════════════════════════════════ */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  background: #f0f2f5;
+  color: #1a1a2e;
+  font-size: 14px;
+}
+
+a { text-decoration: none; color: inherit; }
+
+/* ─── LOGIN ─────────────────────────── */
+.login-page {
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-box {
+  background: white;
+  border-radius: 16px;
+  padding: 40px;
+  width: 380px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  text-align: center;
+}
+
+.login-logo { font-size: 48px; margin-bottom: 10px; }
+.login-box h2 { font-size: 22px; color: #1a1a2e; margin-bottom: 4px; }
+.login-sub { color: #888; font-size: 13px; margin-bottom: 24px; }
+
+/* ─── NAVBAR ─────────────────────────── */
+.navbar {
+  background: #1a1a2e;
+  color: white;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  height: 54px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+}
+
+.nav-brand {
+  font-size: 16px;
+  font-weight: 700;
+  color: #e2b96f;
+  min-width: 160px;
+}
+
+.nav-links {
+  display: flex;
+  list-style: none;
+  gap: 2px;
+  flex: 1;
+  overflow-x: auto;
+}
+
+.nav-links li a,
+.nav-links .nav-disabled {
+  display: block;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #ccc;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+
+.nav-links li a:hover { background: rgba(255,255,255,0.1); color: white; }
+.nav-links li a.active { background: #0f3460; color: white; }
+.nav-links .nav-disabled { color: #555; cursor: not-allowed; font-size: 12px; }
+
+.nav-user {
+  font-size: 13px;
+  color: #aaa;
+  white-space: nowrap;
+}
+.nav-user a { color: #e2b96f; }
+.nav-user a:hover { text-decoration: underline; }
+
+/* ─── CONTAINER ─────────────────────── */
+.container {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+
+/* ─── PAGE HEADER ───────────────────── */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.page-header h1 {
+  font-size: 22px;
+  color: #1a1a2e;
+}
+
+/* ─── STAT KARTALAR ─────────────────── */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.stat-card {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  border-left: 4px solid #ccc;
+}
+
+.stat-card.blue   { border-color: #3b82f6; }
+.stat-card.green  { border-color: #22c55e; }
+.stat-card.orange { border-color: #f97316; }
+.stat-card.purple { border-color: #a855f7; }
+
+.stat-icon  { font-size: 32px; }
+.stat-number{ font-size: 28px; font-weight: 700; color: #1a1a2e; }
+.stat-label { font-size: 12px; color: #888; margin-top: 2px; }
+
+/* ─── TEZKOR KARTALAR ───────────────── */
+.section-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin: 24px 0 12px;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.quick-card {
+  background: white;
+  border-radius: 10px;
+  padding: 18px 12px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+  transition: transform 0.15s, box-shadow 0.15s;
+  font-size: 13px;
+  color: #333;
+  border: 2px solid transparent;
+}
+
+.quick-card:hover:not(.disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+  border-color: #3b82f6;
+  color: #3b82f6;
+}
+
+.quick-card.disabled { opacity: 0.45; cursor: not-allowed; }
+.quick-icon { display: block; font-size: 28px; margin-bottom: 6px; }
+.quick-card small { color: #aaa; font-size: 11px; }
+
+/* ─── JADVAL ────────────────────────── */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.table th {
+  background: #1a1a2e;
+  color: white;
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 13px;
+}
+
+.table tr:last-child td { border-bottom: none; }
+.table tr:hover td { background: #f8faff; }
+.table code { background: #f0f4ff; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+
+/* ─── FORM ──────────────────────────── */
+.form-card {
+  background: white;
+  border-radius: 12px;
+  padding: 28px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  max-width: 860px;
+}
+
+.form-section {
+  margin-bottom: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.form-section:last-of-type { border-bottom: none; }
+
+.form-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #3b82f6;
+  margin-bottom: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #555;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  padding: 9px 12px;
+  border: 1.5px solid #e0e0e0;
+  border-radius: 7px;
+  font-size: 14px;
+  transition: border-color 0.2s;
+  outline: none;
+  font-family: inherit;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: #3b82f6;
+}
+
+.form-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #f0f0f0;
+}
+
+/* ─── LOGIN FORM ────────────────────── */
+.login-box .form-group { text-align: left; }
+.login-box .form-group input {
+  padding: 10px 14px;
+  font-size: 15px;
+}
+
+/* ─── TUGMALAR ──────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 7px;
+  border: 1.5px solid #d0d0d0;
+  background: white;
+  color: #333;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+}
+
+.btn:hover { background: #f5f5f5; border-color: #bbb; }
+
+.btn-primary {
+  background: #1a1a2e;
+  color: white;
+  border-color: #1a1a2e;
+}
+.btn-primary:hover { background: #0f3460; border-color: #0f3460; }
+
+.btn-danger {
+  background: white;
+  color: #ef4444;
+  border-color: #fca5a5;
+}
+.btn-danger:hover { background: #fef2f2; border-color: #ef4444; }
+
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-full { width: 100%; justify-content: center; padding: 12px; font-size: 15px; }
+
+/* ─── BADGE ─────────────────────────── */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.badge.green { background: #dcfce7; color: #16a34a; }
+.badge.red   { background: #fee2e2; color: #dc2626; }
+.badge.blue  { background: #dbeafe; color: #2563eb; }
+
+/* ─── ALERT ─────────────────────────── */
+.alert {
+  padding: 10px 16px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.alert-success { background: #dcfce7; color: #16a34a; border-left: 4px solid #22c55e; }
+.alert-danger  { background: #fee2e2; color: #dc2626; border-left: 4px solid #ef4444; }
+.alert-warning { background: #fef3c7; color: #d97706; border-left: 4px solid #f59e0b; }
+
+/* ─── BO'SH HOLAT ───────────────────── */
+.empty-state {
+  background: white;
+  border-radius: 12px;
+  padding: 48px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  color: #888;
+}
+.empty-state p { margin: 12px 0; font-size: 15px; }
+.empty-state .btn { margin-top: 8px; }
+
+/* ═══════════════════════════════════════
+   SHARTNOMALAR — QO'SHIMCHA USLUBLAR
+═══════════════════════════════════════ */
+
+/* Filter bar */
+.filter-bar { background:white; padding:16px; border-radius:10px; margin-bottom:16px; box-shadow:0 2px 6px rgba(0,0,0,0.05); }
+.filter-form { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.filter-form input, .filter-form select { padding:8px 12px; border:1.5px solid #e0e0e0; border-radius:7px; font-size:13px; outline:none; }
+.filter-form input:focus, .filter-form select:focus { border-color:#3b82f6; }
+
+/* Summary bar */
+.summary-bar { display:flex; gap:24px; background:white; padding:14px 20px; border-radius:10px; margin-bottom:16px; box-shadow:0 2px 6px rgba(0,0,0,0.05); flex-wrap:wrap; }
+.summary-item { display:flex; gap:8px; align-items:center; }
+.summary-label { font-size:13px; color:#888; }
+.summary-value { font-size:15px; font-weight:700; color:#1a1a2e; }
+.summary-value.blue { color:#3b82f6; }
+.summary-value.green { color:#16a34a; }
+
+/* Calc box */
+.calc-box { background:#f8faff; border:1.5px solid #dbeafe; border-radius:8px; padding:14px 18px; margin-top:12px; }
+.calc-row { display:flex; justify-content:space-between; padding:5px 0; font-size:14px; }
+.calc-row.total { border-top:1.5px solid #bfdbfe; margin-top:6px; padding-top:10px; font-size:16px; }
+
+/* Detail grid */
+.detail-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:16px; }
+.detail-card { background:white; border-radius:10px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+.detail-card-title { font-size:14px; font-weight:600; color:#3b82f6; margin-bottom:12px; text-transform:uppercase; letter-spacing:0.5px; }
+.detail-table { width:100%; border-collapse:collapse; font-size:13px; }
+.detail-table td { padding:7px 0; border-bottom:1px solid #f5f5f5; }
+.detail-table td:first-child { color:#888; width:45%; }
+.detail-table .total-row td { border-top:1.5px solid #e0e0e0; padding-top:10px; }
+
+/* Provodka */
+.provodka-card { border-left:4px solid #0f3460; }
+.provodka-box { background:#f8f9ff; border-radius:8px; padding:14px; }
+.provodka-row { display:flex; gap:12px; align-items:center; padding:6px 0; font-size:13px; border-bottom:1px dashed #e0e0e0; flex-wrap:wrap; }
+.provodka-row:last-of-type { border-bottom:none; }
+.provodka-dt { background:#fef3c7; color:#d97706; font-weight:700; padding:3px 10px; border-radius:5px; font-family:monospace; }
+.provodka-kt { background:#dcfce7; color:#16a34a; font-weight:700; padding:3px 10px; border-radius:5px; font-family:monospace; }
+.provodka-sum { font-weight:700; color:#1a1a2e; min-width:120px; }
+.provodka-desc { color:#666; font-size:12px; }
+.provodka-note { margin-top:12px; padding:10px; background:#eff6ff; border-radius:6px; font-size:12px; color:#555; line-height:1.6; }
+
+.text-muted { color:#aaa; }
+
+/* provodka mini (jadval ichida) */
+.provodka-mini { display:inline-flex; gap:4px; align-items:center; }
+
+/* ═══════════════════════════════════════
+   EXPORT KARTALAR
+═══════════════════════════════════════ */
+.export-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+.export-card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  border: 2px solid #e0e0e0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.export-card:hover { border-color: #3b82f6; box-shadow: 0 6px 20px rgba(59,130,246,0.12); }
+.export-icon  { font-size: 36px; }
+.export-title { font-size: 16px; font-weight: 700; color: #1a1a2e; }
+.export-desc  { font-size: 13px; color: #666; line-height: 1.6; }
+.export-1c    { font-size: 11px; color: #888; background: #f8f9ff; padding: 6px 10px; border-radius: 6px; }

@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>🏦 {{ title }}</h1>
+  <a href="{{ url_for('bank_list') }}" class="btn">← Orqaga</a>
+</div>
+
+<div class="form-card">
+  <form method="POST">
+
+    <div class="form-section">
+      <div class="form-section-title">📄 Operatsiya ma'lumotlari</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>To'lov topshiriqnoma №</label>
+          <input type="text" name="raqam" value="{{ o.raqam if o else '' }}" placeholder="Masalan: 245">
+        </div>
+        <div class="form-group">
+          <label>Sana *</label>
+          <input type="date" name="sana" value="{{ o.sana if o else today }}" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Korxona *</label>
+          <select name="korxona_id" required>
+            <option value="">— Tanlang —</option>
+            {% for k in korxonalar %}
+            <option value="{{ k.id }}" {% if o and o.korxona_id==k.id %}selected{% endif %}>{{ k.nomi }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Maqsad (turi) *</label>
+          <select name="maqsad" id="maqsad_select" onchange="provodkaYangilaymiz()" required>
+            <optgroup label="⬆️ CHIQIM">
+              <option value="material_uchun"  {% if not o or o.maqsad=='material_uchun' %}selected{% endif %}>📦 Material / xizmat uchun to'lov</option>
+              <option value="subpudrat_uchun" {% if o and o.maqsad=='subpudrat_uchun' %}selected{% endif %}>🔧 Subpudrat uchun to'lov</option>
+              <option value="soliq"           {% if o and o.maqsad=='soliq' %}selected{% endif %}>🏛️ Soliq to'lash</option>
+              <option value="ish_haqi"        {% if o and o.maqsad=='ish_haqi' %}selected{% endif %}>👷 Ish haqi perechisleniya</option>
+              <option value="boshqa_chiqim"   {% if o and o.maqsad=='boshqa_chiqim' %}selected{% endif %}>📄 Boshqa chiqim</option>
+            </optgroup>
+            <optgroup label="⬇️ KIRIM">
+              <option value="avans_kirim"      {% if o and o.maqsad=='avans_kirim' %}selected{% endif %}>⬇️ Buyurtmachidan avans</option>
+              <option value="shartnoma_tolovi" {% if o and o.maqsad=='shartnoma_tolovi' %}selected{% endif %}>📋 Shartnoma to'lovi</option>
+              <option value="boshqa_kirim"     {% if o and o.maqsad=='boshqa_kirim' %}selected{% endif %}>📄 Boshqa kirim</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">🏭 Kontragent va shartnoma</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Kontragent (ixtiyoriy)</label>
+          <select name="kontragent_id">
+            <option value="">— Tanlang —</option>
+            {% for k in kontragentlar %}
+            <option value="{{ k.id }}" {% if o and o.kontragent_id==k.id %}selected{% endif %}>{{ k.nomi }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Shartnoma (ixtiyoriy)</label>
+          <select name="shartnoma_id">
+            <option value="">— Tanlang —</option>
+            {% for s in shartnomalar %}
+            <option value="{{ s.id }}" {% if o and o.shartnoma_id==s.id %}selected{% endif %}>
+              {{ s.raqam }} — {{ s.obyekt_nomi or s.korxona.nomi }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">💰 Summa</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Summa (so'm) *</label>
+          <input type="number" name="summa" value="{{ o.summa if o else '' }}"
+                 placeholder="0" step="0.01" min="0" required>
+        </div>
+        <div class="form-group" style="justify-content:flex-end;padding-top:24px">
+          <!-- Provodka ko'rsatmasi -->
+          <div class="calc-box" id="provodka_box">
+            <div class="calc-row">
+              <span>1C provodka:</span>
+              <span>
+                <span class="provodka-dt" id="show_dt_bank">Дт {{ o.dt_hisob if o else '6010' }}</span>
+                /
+                <span class="provodka-kt" id="show_kt_bank">Кт {{ o.kt_hisob if o else '5110' }}</span>
+              </span>
+            </div>
+            <div class="calc-row">
+              <small id="provodka_izoh" style="color:#666">— material / xizmat uchun to'lov</small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="provodka-note">
+        <strong>1C:</strong>
+        <span id="onec_yol">Банк и касса → Банковские выписки → Списание с расчетного счета</span>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">📝 Izoh</div>
+      <div class="form-group">
+        <textarea name="izoh" rows="2" placeholder="To'lov maqsadi...">{{ o.izoh if o else '' }}</textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{{ url_for('bank_list') }}" class="btn">Bekor qilish</a>
+      <button type="submit" class="btn btn-primary">{% if o %}✅ Saqlash{% else %}+ Qo'shish{% endif %}</button>
+    </div>
+  </form>
+</div>
+
+<script>
+var BANK_HISOB = {
+  material_uchun:   ['6010','5110','— material / xizmat uchun to\'lov', 'Банк и касса → Банковские выписки → Списание с расчетного счета'],
+  subpudrat_uchun:  ['6010','5110','— subpudrat uchun to\'lov',         'Банк и касса → Банковские выписки → Списание с расчетного счета'],
+  soliq:            ['6410','5110','— soliq to\'lash',                   'Банк и касса → Банковские выписки → Списание с расчетного счета'],
+  ish_haqi:         ['6710','5110','— ish haqi perechisleniya',          'Банк и касса → Банковские выписки → Списание с расчетного счета'],
+  boshqa_chiqim:    ['9430','5110','— boshqa xarajat',                   'Банк и касса → Банковские выписки → Списание с расчетного счета'],
+  avans_kirim:      ['5110','6310','— buyurtmachidan avans',              'Банк и касса → Банковские выписки → Поступление на расчетный счет'],
+  shartnoma_tolovi: ['5110','9030','— shartnoma to\'lovi kirim (qurilish daromad)',  'Банк и касса → Банковские выписки → Поступление на расчетный счет'],
+  boshqa_kirim:     ['5110','9390','— boshqa kirim',                     'Банк и касса → Банковские выписки → Поступление на расчетный счет'],
+};
+function provodkaYangilaymiz(){
+  var maqsad = document.getElementById('maqsad_select').value;
+  var info   = BANK_HISOB[maqsad] || ['—','—','',''];
+  document.getElementById('show_dt_bank').textContent = 'Дт ' + info[0];
+  document.getElementById('show_kt_bank').textContent = 'Кт ' + info[1];
+  document.getElementById('provodka_izoh').textContent = info[2];
+  document.getElementById('onec_yol').textContent      = info[3];
+}
+window.onload = provodkaYangilaymiz;
+</script>
+{% endblock %}
