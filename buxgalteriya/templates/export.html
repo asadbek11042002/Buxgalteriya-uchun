@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block title %}1C Export{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>💾 1C Export — Excel</h1>
+</div>
+
+<!-- FILTR (barcha exportlar uchun) -->
+<div class="filter-bar">
+  <form id="export-filter" class="filter-form">
+    <select name="korxona_id" id="korxona_id">
+      <option value="">Barcha korxonalar</option>
+      {% for k in korxonalar %}
+      <option value="{{ k.id }}">{{ k.nomi }}</option>
+      {% endfor %}
+    </select>
+    <select name="yil" id="yil_sel">
+      {% for y in range(2023, 2028) %}
+      <option value="{{ y }}" {% if y == 2026 %}selected{% endif %}>{{ y }}-yil</option>
+      {% endfor %}
+    </select>
+    <select name="oy" id="oy_sel">
+      {% set oylar=['','Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentyabr','Oktyabr','Noyabr','Dekabr'] %}
+      {% for i in range(1,13) %}
+      <option value="{{ i }}" {% if i == 12 %}selected{% endif %}>{{ oylar[i] }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+<!-- EXPORT KARTALAR -->
+<div class="export-grid">
+
+  <div class="export-card">
+    <div class="export-icon">📦</div>
+    <div class="export-title">Kirim hujjatlari</div>
+    <div class="export-desc">
+      Materiallar, xizmatlar, subpudrat<br>
+      <span class="provodka-dt" style="font-size:11px">Дт 2010</span> /
+      <span class="provodka-kt" style="font-size:11px">Кт 6010</span>
+    </div>
+    <div class="export-1c">
+      <strong>1C:</strong> Покупки → Поступление (акты, накладные)
+    </div>
+    <a href="#" class="btn btn-primary" onclick="yuklash('kirim')">⬇️ Excel yuklab olish</a>
+  </div>
+
+  <div class="export-card">
+    <div class="export-icon">🏦</div>
+    <div class="export-title">Bank operatsiyalari</div>
+    <div class="export-desc">
+      To'lov topshiriqnomalari, avanslар<br>
+      <span class="provodka-dt" style="font-size:11px">Дт 6010</span> /
+      <span class="provodka-kt" style="font-size:11px">Кт 5110</span>
+    </div>
+    <div class="export-1c">
+      <strong>1C:</strong> Банк и касса → Банковские выписки
+    </div>
+    <a href="#" class="btn btn-primary" onclick="yuklash('bank')">⬇️ Excel yuklab olish</a>
+  </div>
+
+  <div class="export-card">
+    <div class="export-icon">👷</div>
+    <div class="export-title">Ish haqi vedomosti</div>
+    <div class="export-desc">
+      Xodimlar, JShDS, ijtimoiy soliq<br>
+      <span class="provodka-dt" style="font-size:11px">Дт 2010</span> /
+      <span class="provodka-kt" style="font-size:11px">Кт 6710</span>
+    </div>
+    <div class="export-1c">
+      <strong>1C:</strong> Зарплата → Начисление зарплаты
+    </div>
+    <a href="#" class="btn btn-primary" onclick="yuklash('ishhaqi')">⬇️ Excel yuklab olish</a>
+  </div>
+
+  <div class="export-card" style="border-color:#0f3460">
+    <div class="export-icon">🖥️</div>
+    <div class="export-title">Barcha provodkalar (1C uchun)</div>
+    <div class="export-desc">
+      Oylik barcha Дт/Кт provodkalar<br>
+      bitta jadvalda — 1Cga import uchun tayyor
+    </div>
+    <div class="export-1c">
+      <strong>1C:</strong> Операции → Операции, введённые вручную
+    </div>
+    <a href="#" class="btn btn-primary" style="background:#0f3460" onclick="yuklash('provodkalar')">⬇️ 1C Provodkalar Excel</a>
+  </div>
+
+</div>
+
+<!-- 1C DA IMPORT QILISH YO'RIQNOMASI -->
+<div class="detail-card" style="margin-top:24px">
+  <div class="detail-card-title">📖 1Cda Excel import qilish yo'riqnomasi</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:13px;line-height:1.8">
+    <div>
+      <strong>📦 Kirim hujjatlari import:</strong><br>
+      1. Покупки → Поступление (акты, накладные)<br>
+      2. Yangi hujjat yarating<br>
+      3. Korxona, kontragent, sanani kiriting<br>
+      4. Exceldan summani ko'chirib kiriting<br>
+      5. QQS bor bo'lsa — Счет-фактура полученный ni belgilang<br>
+      6. Hujjatni проведите
+    </div>
+    <div>
+      <strong>🏦 Bank import:</strong><br>
+      1. Банк и касса → Банковские выписки<br>
+      2. Davr uchun загрузить выписку bosing<br>
+      3. Yoki qo'lda: Поступление / Списание<br>
+      4. Exceldan raqam va summani kiriting<br>
+      5. Мaqsadga qarab Вид операции tanlang<br>
+      6. Hujjatni проведите
+    </div>
+    <div>
+      <strong>👷 Ish haqi import:</strong><br>
+      1. Зарплата → Начисление зарплаты<br>
+      2. Davr tanlang (oy/yil)<br>
+      3. Xodimlarni qo'shib summalarni kiriting<br>
+      4. JShDS va ijtimoiy soliq avtomatik hisoblanadi<br>
+      5. Hujjatni проведите
+    </div>
+    <div>
+      <strong>🖥️ Provodkalar import:</strong><br>
+      1. Операции → Операции, введённые вручную<br>
+      2. Yangi операция yarating<br>
+      3. Exceldan Дт, Кт, summa va izohni kiriting<br>
+      4. Har bir qator uchun alohida проводка<br>
+      5. Hujjatni проведите<br>
+      6. Отчеты → ОСВ orqali tekshiring
+    </div>
+  </div>
+</div>
+
+<script>
+function yuklash(tur) {
+  var kid = document.getElementById('korxona_id').value;
+  var yil = document.getElementById('yil_sel').value;
+  var oy  = document.getElementById('oy_sel').value;
+  var url = '/export/' + tur + '/excel?korxona_id=' + kid + '&yil=' + yil + '&oy=' + oy;
+  window.location.href = url;
+}
+</script>
+{% endblock %}

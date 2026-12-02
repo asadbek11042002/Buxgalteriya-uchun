@@ -21,9 +21,9 @@
     <li><a href="{{ url_for('bank_list') }}"          {% if 'bank'         in request.endpoint %}class="active"{% endif %}>🏦 Bank</a></li>
     <li><a href="{{ url_for('xodimlar_list') }}"      {% if 'xodim'        in request.endpoint %}class="active"{% endif %}>👷 Xodimlar</a></li>
     <li><a href="{{ url_for('ishhaqi_list') }}"       {% if 'ishhaqi'      in request.endpoint %}class="active"{% endif %}>💰 Ish haqi</a></li>
-    <li class="nav-disabled">📊 QQS</li>
-    <li class="nav-disabled">📁 Hisobotlar</li>
-    <li class="nav-disabled">💾 1C Export</li>
+    <li><a href="{{ url_for('qqs_hisobi') }}"        {% if 'qqs'          in request.endpoint %}class="active"{% endif %}>📊 QQS</a></li>
+    <li><a href="{{ url_for('hisobotlar') }}"         {% if 'hisobot'      in request.endpoint %}class="active"{% endif %}>📁 Hisobotlar</a></li>
+    <li><a href="{{ url_for('export_bosh') }}"        {% if 'export'       in request.endpoint %}class="active"{% endif %}>💾 1C Export</a></li>
   </ul>
   <div class="nav-user">
     👤 {{ current_user.full_name or current_user.username }}

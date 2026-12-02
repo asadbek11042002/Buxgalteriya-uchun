@@ -1,9 +1,9 @@
-from flask import Flask, render_template, redirect, url_for, request, flash, session
+from flask import Flask, render_template, redirect, url_for, request, flash, session, Response
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from database import db, User, Korxona, Buyurtmachi, Shartnoma, Kontragent, KirimHujjat, BankOperatsiya, Xodim, IshHaqqi
 from datetime import date, datetime
-import os
+import os, io
 
 app = Flask(__name__)
 app.config['SECRET_KEY']          = 'buxgalteriya-maxfiy-kalit-2024'
@@ -861,6 +861,570 @@ def api_xodim_maosh(xid):
     from flask import jsonify
     x = Xodim.query.get_or_404(xid)
     return jsonify({'maosh': x.ish_haqqi, 'fio': x.fio})
+
+# ─────────────────────────────────────────
+# E — QQS HISOBI
+# ─────────────────────────────────────────
+# QQS kirim:  Дт 4410 / Кт 6010  (xarid QQSi)
+# QQS chiqim: Дт 6410 / Кт 6010  (avans QQSi yoki hisoblangan QQS)
+# QQS to'lash: Дт 6410 / Кт 5110
+
+@app.route('/qqs')
+@login_required
+def qqs_hisobi():
+    korxona_id = request.args.get('korxona_id', '')
+    yil        = int(request.args.get('yil',  date.today().year))
+    chorak     = int(request.args.get('chorak', (date.today().month - 1) // 3 + 1))
+
+    # Chorak oylari
+    oy_boshi = (chorak - 1) * 3 + 1
+    oy_oxiri = chorak * 3
+    sana_dan = date(yil, oy_boshi, 1)
+    import calendar
+    sana_gacha = date(yil, oy_oxiri, calendar.monthrange(yil, oy_oxiri)[1])
+
+    # Kirim QQS (xaridlar bo'yicha — Дт 4410)
+    kirim_q = KirimHujjat.query
+    if korxona_id:
+        kirim_q = kirim_q.filter_by(korxona_id=int(korxona_id))
+    kirim_q = kirim_q.filter(
+        KirimHujjat.sana >= sana_dan,
+        KirimHujjat.sana <= sana_gacha,
+        KirimHujjat.qqs_bor == True
+    )
+    kirim_hujjatlar = kirim_q.order_by(KirimHujjat.sana).all()
+    qqs_kirim = sum(h.qqs_summa for h in kirim_hujjatlar)
+
+    # Chiqim QQS (savdo — shartnomalar bo'yicha)
+    shart_q = Shartnoma.query
+    if korxona_id:
+        shart_q = shart_q.filter_by(korxona_id=int(korxona_id))
+    shart_q = shart_q.filter(
+        Shartnoma.sana >= sana_dan,
+        Shartnoma.sana <= sana_gacha,
+        Shartnoma.qqs_bor == True
+    )
+    shartnomalar_qqs = shart_q.order_by(Shartnoma.sana).all()
+    qqs_chiqim = sum(s.qqs_summa for s in shartnomalar_qqs)
+
+    # Hisob-kitob
+    qqs_tolash = max(0, qqs_chiqim - qqs_kirim)   # to'lash kerak
+    qqs_ortiqcha = max(0, qqs_kirim - qqs_chiqim) # ortiqcha (keyingi davrga)
+
+    korxonalar = Korxona.query.filter_by(faol=True).order_by(Korxona.nomi).all()
+
+    return render_template('qqs.html',
+        korxonalar=korxonalar,
+        korxona_id=korxona_id,
+        yil=yil, chorak=chorak,
+        sana_dan=sana_dan, sana_gacha=sana_gacha,
+        kirim_hujjatlar=kirim_hujjatlar,
+        shartnomalar_qqs=shartnomalar_qqs,
+        qqs_kirim=qqs_kirim,
+        qqs_chiqim=qqs_chiqim,
+        qqs_tolash=qqs_tolash,
+        qqs_ortiqcha=qqs_ortiqcha,
+    )
+
+# ─────────────────────────────────────────
+# F — HISOBOTLAR
+# ─────────────────────────────────────────
+
+@app.route('/hisobotlar')
+@login_required
+def hisobotlar():
+    korxonalar = Korxona.query.filter_by(faol=True).order_by(Korxona.nomi).all()
+    return render_template('hisobotlar.html', korxonalar=korxonalar)
+
+@app.route('/hisobot/tannarx')
+@login_required
+def hisobot_tannarx():
+    korxona_id = request.args.get('korxona_id', '')
+    yil        = int(request.args.get('yil',  date.today().year))
+    oy         = int(request.args.get('oy',   date.today().month))
+
+    import calendar
+    sana_dan   = date(yil, oy, 1)
+    sana_gacha = date(yil, oy, calendar.monthrange(yil, oy)[1])
+
+    def filter_korxona(q, model):
+        if korxona_id:
+            return q.filter_by(korxona_id=int(korxona_id))
+        return q
+
+    # Materiallar
+    mat = filter_korxona(KirimHujjat.query.filter(
+        KirimHujjat.turi == 'material',
+        KirimHujjat.sana >= sana_dan,
+        KirimHujjat.sana <= sana_gacha
+    ), KirimHujjat).all()
+    jami_material = sum(h.summa_bez_qqs for h in mat)
+
+    # Xizmatlar
+    xiz = filter_korxona(KirimHujjat.query.filter(
+        KirimHujjat.turi == 'xizmat',
+        KirimHujjat.sana >= sana_dan,
+        KirimHujjat.sana <= sana_gacha
+    ), KirimHujjat).all()
+    jami_xizmat = sum(h.summa_bez_qqs for h in xiz)
+
+    # Subpudrat
+    sub = filter_korxona(KirimHujjat.query.filter(
+        KirimHujjat.turi == 'subpudrat',
+        KirimHujjat.sana >= sana_dan,
+        KirimHujjat.sana <= sana_gacha
+    ), KirimHujjat).all()
+    jami_subpudrat = sum(h.summa_bez_qqs for h in sub)
+
+    # Ish haqi
+    ih_q = IshHaqqi.query.filter_by(yil=yil, oy=oy)
+    if korxona_id:
+        ih_q = ih_q.filter_by(korxona_id=int(korxona_id))
+    ih_list = ih_q.all()
+    jami_ishhaqi = sum(i.jami_hisoblangan for i in ih_list)
+    jami_jshds   = sum(i.jshds for i in ih_list)
+    jami_ijt     = sum(i.ijtimoiy_soliq for i in ih_list)
+
+    # Bank chiqimlar (soliq, boshqa)
+    bank_q = filter_korxona(BankOperatsiya.query.filter(
+        BankOperatsiya.turi == 'chiqim',
+        BankOperatsiya.sana >= sana_dan,
+        BankOperatsiya.sana <= sana_gacha
+    ), BankOperatsiya).all()
+    jami_bank_chiqim = sum(o.summa for o in bank_q)
+
+    # Jami tannarx (2010 xarajatlar)
+    jami_2010 = jami_material + jami_xizmat + jami_subpudrat + jami_ishhaqi
+
+    # Daromad (shartnomalar)
+    shart_q = Shartnoma.query
+    if korxona_id:
+        shart_q = shart_q.filter_by(korxona_id=int(korxona_id))
+    shart_q = shart_q.filter(
+        Shartnoma.sana >= sana_dan,
+        Shartnoma.sana <= sana_gacha
+    )
+    shartnomalar = shart_q.all()
+    jami_daromad = sum(s.summa_bez_qqs for s in shartnomalar)
+    foyda        = jami_daromad - jami_2010
+
+    korxonalar = Korxona.query.filter_by(faol=True).order_by(Korxona.nomi).all()
+
+    return render_template('hisobot_tannarx.html',
+        korxonalar=korxonalar,
+        korxona_id=korxona_id,
+        yil=yil, oy=oy,
+        sana_dan=sana_dan, sana_gacha=sana_gacha,
+        jami_material=jami_material,
+        jami_xizmat=jami_xizmat,
+        jami_subpudrat=jami_subpudrat,
+        jami_ishhaqi=jami_ishhaqi,
+        jami_jshds=jami_jshds,
+        jami_ijt=jami_ijt,
+        jami_bank_chiqim=jami_bank_chiqim,
+        jami_2010=jami_2010,
+        jami_daromad=jami_daromad,
+        foyda=foyda,
+        shartnomalar=shartnomalar,
+        mat=mat, xiz=xiz, sub=sub, ih_list=ih_list,
+    )
+
+@app.route('/hisobot/kontragent')
+@login_required
+def hisobot_kontragent():
+    korxona_id = request.args.get('korxona_id', '')
+    korxonalar = Korxona.query.filter_by(faol=True).order_by(Korxona.nomi).all()
+
+    kontragentlar = Kontragent.query.filter_by(faol=True).order_by(Kontragent.nomi).all()
+    natija = []
+    for k in kontragentlar:
+        hujjatlar = KirimHujjat.query.filter_by(kontragent_id=k.id)
+        if korxona_id:
+            hujjatlar = hujjatlar.filter_by(korxona_id=int(korxona_id))
+        hujjatlar = hujjatlar.all()
+
+        bank_tolovlar = BankOperatsiya.query.filter_by(kontragent_id=k.id)
+        if korxona_id:
+            bank_tolovlar = bank_tolovlar.filter_by(korxona_id=int(korxona_id))
+        bank_tolovlar = bank_tolovlar.filter_by(turi='chiqim').all()
+
+        jami_qarz  = sum(h.jami_summa for h in hujjatlar)
+        jami_tolandi = sum(o.summa for o in bank_tolovlar)
+        qoldiq     = jami_qarz - jami_tolandi
+
+        if jami_qarz > 0:
+            natija.append({
+                'kontragent': k,
+                'jami_qarz': jami_qarz,
+                'jami_tolandi': jami_tolandi,
+                'qoldiq': qoldiq,
+            })
+
+    return render_template('hisobot_kontragent.html',
+        korxonalar=korxonalar,
+        korxona_id=korxona_id,
+        natija=natija,
+    )
+
+# ─────────────────────────────────────────
+# G — 1C EXPORT (Excel)
+# ─────────────────────────────────────────
+
+@app.route('/export')
+@login_required
+def export_bosh():
+    korxonalar = Korxona.query.filter_by(faol=True).order_by(Korxona.nomi).all()
+    return render_template('export.html', korxonalar=korxonalar)
+
+@app.route('/export/kirim/excel')
+@login_required
+def export_kirim_excel():
+    """Kirim hujjatlarini Excel formatda yuklab olish — 1C ga import uchun"""
+    try:
+        import openpyxl
+        from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    except ImportError:
+        flash('openpyxl o\'rnatilmagan', 'danger')
+        return redirect(url_for('export_bosh'))
+
+    korxona_id = request.args.get('korxona_id', '')
+    yil        = int(request.args.get('yil',  date.today().year))
+    oy         = int(request.args.get('oy',   date.today().month))
+
+    import calendar
+    sana_dan   = date(yil, oy, 1)
+    sana_gacha = date(yil, oy, calendar.monthrange(yil, oy)[1])
+
+    q = KirimHujjat.query.filter(
+        KirimHujjat.sana >= sana_dan,
+        KirimHujjat.sana <= sana_gacha
+    )
+    if korxona_id:
+        q = q.filter_by(korxona_id=int(korxona_id))
+    hujjatlar = q.order_by(KirimHujjat.sana).all()
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Kirim hujjatlari"
+
+    # Sarlavha
+    sarlavhalar = [
+        '№', 'Sana', 'Hujjat raqami', 'Korxona', 'Kontragent',
+        'Turi', 'Summa (QQSsiz)', 'QQS summa', 'Jami summa',
+        'QQS bor', 'Дт', 'Кт', 'Izoh'
+    ]
+    header_fill = PatternFill("solid", fgColor="1A1A2E")
+    header_font = Font(color="FFFFFF", bold=True, size=10)
+
+    for col, sarlavha in enumerate(sarlavhalar, 1):
+        cell = ws.cell(row=1, column=col, value=sarlavha)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal='center')
+
+    # Ma'lumotlar
+    turlar = {
+        'material': 'Material',
+        'xizmat': 'Xizmat',
+        'subpudrat': 'Subpudrat',
+        'asosiy_vosita': 'Asosiy vosita',
+    }
+    for i, h in enumerate(hujjatlar, 1):
+        ws.append([
+            i,
+            h.sana.strftime('%d.%m.%Y'),
+            h.raqam or '',
+            h.korxona.nomi,
+            h.kontragent.nomi,
+            turlar.get(h.turi, h.turi),
+            h.summa_bez_qqs,
+            h.qqs_summa,
+            h.jami_summa,
+            'Ha' if h.qqs_bor else "Yo'q",
+            'Дт ' + h.dt_hisob,
+            'Кт ' + h.kt_hisob,
+            h.izoh or '',
+        ])
+
+    # Jami qator
+    jami_row = len(hujjatlar) + 2
+    ws.cell(row=jami_row, column=1, value='JAMI:')
+    ws.cell(row=jami_row, column=7, value=sum(h.summa_bez_qqs for h in hujjatlar))
+    ws.cell(row=jami_row, column=8, value=sum(h.qqs_summa for h in hujjatlar))
+    ws.cell(row=jami_row, column=9, value=sum(h.jami_summa for h in hujjatlar))
+    for col in [1, 7, 8, 9]:
+        ws.cell(row=jami_row, column=col).font = Font(bold=True)
+
+    # Ustun kengliklarini moslashtirish
+    ws.column_dimensions['A'].width = 5
+    ws.column_dimensions['B'].width = 12
+    ws.column_dimensions['C'].width = 15
+    ws.column_dimensions['D'].width = 30
+    ws.column_dimensions['E'].width = 30
+    ws.column_dimensions['F'].width = 15
+    ws.column_dimensions['G'].width = 18
+    ws.column_dimensions['H'].width = 18
+    ws.column_dimensions['I'].width = 18
+
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+
+    fayl_nomi = f"kirim_{yil}_{oy:02d}.xlsx"
+    return Response(
+        output,
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        headers={'Content-Disposition': f'attachment; filename={fayl_nomi}'}
+    )
+
+@app.route('/export/bank/excel')
+@login_required
+def export_bank_excel():
+    """Bank operatsiyalarini Excel formatda yuklab olish"""
+    try:
+        import openpyxl
+        from openpyxl.styles import Font, PatternFill, Alignment
+    except ImportError:
+        flash('openpyxl o\'rnatilmagan', 'danger')
+        return redirect(url_for('export_bosh'))
+
+    korxona_id = request.args.get('korxona_id', '')
+    yil        = int(request.args.get('yil',  date.today().year))
+    oy         = int(request.args.get('oy',   date.today().month))
+
+    import calendar
+    sana_dan   = date(yil, oy, 1)
+    sana_gacha = date(yil, oy, calendar.monthrange(yil, oy)[1])
+
+    q = BankOperatsiya.query.filter(
+        BankOperatsiya.sana >= sana_dan,
+        BankOperatsiya.sana <= sana_gacha
+    )
+    if korxona_id:
+        q = q.filter_by(korxona_id=int(korxona_id))
+    operatsiyalar = q.order_by(BankOperatsiya.sana).all()
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Bank operatsiyalari"
+
+    sarlavhalar = ['№','Sana','To\'lov №','Korxona','Kontragent','Maqsad','Tur','Summa','Дт','Кт','Izoh']
+    header_fill = PatternFill("solid", fgColor="0F3460")
+    header_font = Font(color="FFFFFF", bold=True, size=10)
+    for col, s in enumerate(sarlavhalar, 1):
+        cell = ws.cell(row=1, column=col, value=s)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal='center')
+
+    maqsad_nomi = {
+        'material_uchun':'Material uchun', 'subpudrat_uchun':'Subpudrat uchun',
+        'soliq':'Soliq', 'ish_haqi':'Ish haqi', 'boshqa_chiqim':'Boshqa chiqim',
+        'avans_kirim':'Avans kirim', 'shartnoma_tolovi':'Shartnoma to\'lovi',
+        'boshqa_kirim':'Boshqa kirim',
+    }
+    for i, o in enumerate(operatsiyalar, 1):
+        ws.append([
+            i,
+            o.sana.strftime('%d.%m.%Y'),
+            o.raqam or '',
+            o.korxona.nomi,
+            o.kontragent.nomi if o.kontragent else '',
+            maqsad_nomi.get(o.maqsad, o.maqsad),
+            'Kirim' if o.turi == 'kirim' else 'Chiqim',
+            o.summa,
+            'Дт ' + o.dt_hisob,
+            'Кт ' + o.kt_hisob,
+            o.izoh or '',
+        ])
+
+    jami_row = len(operatsiyalar) + 2
+    ws.cell(row=jami_row, column=1, value='JAMI:')
+    ws.cell(row=jami_row, column=8, value=sum(o.summa for o in operatsiyalar))
+    for col in [1, 8]:
+        ws.cell(row=jami_row, column=col).font = Font(bold=True)
+
+    for col_letter, width in [('A',5),('B',12),('C',12),('D',30),('E',30),('F',20),('G',10),('H',18)]:
+        ws.column_dimensions[col_letter].width = width
+
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+
+    fayl_nomi = f"bank_{yil}_{oy:02d}.xlsx"
+    return Response(
+        output,
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        headers={'Content-Disposition': f'attachment; filename={fayl_nomi}'}
+    )
+
+@app.route('/export/ishhaqi/excel')
+@login_required
+def export_ishhaqi_excel():
+    """Ish haqi vedomostini Excel formatda — 1C uchun"""
+    try:
+        import openpyxl
+        from openpyxl.styles import Font, PatternFill, Alignment
+    except ImportError:
+        flash('openpyxl o\'rnatilmagan', 'danger')
+        return redirect(url_for('export_bosh'))
+
+    korxona_id = request.args.get('korxona_id', '')
+    yil        = int(request.args.get('yil',  date.today().year))
+    oy         = int(request.args.get('oy',   date.today().month))
+
+    q = IshHaqqi.query.filter_by(yil=yil, oy=oy)
+    if korxona_id:
+        q = q.filter_by(korxona_id=int(korxona_id))
+    vedomost = q.order_by(IshHaqqi.yaratildi).all()
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = f"Ish haqi {yil}-{oy:02d}"
+
+    sarlavhalar = [
+        '№','FIO','Lavozim','Korxona','Oylik maosh','Qo\'shimcha',
+        'Hisoblangan','JShDS 12%','Ijtimoiy 12%','Qo\'lga','To\'lov turi','Holat','JSHSHIR','Hisob raqam'
+    ]
+    header_fill = PatternFill("solid", fgColor="1A1A2E")
+    header_font = Font(color="FFFFFF", bold=True, size=10)
+    for col, s in enumerate(sarlavhalar, 1):
+        cell = ws.cell(row=1, column=col, value=s)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal='center')
+
+    for i, ih in enumerate(vedomost, 1):
+        ws.append([
+            i,
+            ih.xodim.fio,
+            ih.xodim.lavozim or '',
+            ih.korxona.nomi,
+            ih.maosh,
+            ih.qoshimcha,
+            ih.jami_hisoblangan,
+            ih.jshds,
+            ih.ijtimoiy_soliq,
+            ih.qolga_beriladigan,
+            'Perechisleniya' if ih.tolov_turi == 'perechisleniya' else 'Kassa',
+            'To\'landi' if ih.holat == 'tolangan' else 'Kutmoqda',
+            ih.xodim.jshshir or '',
+            ih.xodim.hisob_raqam or '',
+        ])
+
+    jami_row = len(vedomost) + 2
+    ws.cell(row=jami_row, column=1, value='JAMI:')
+    for col_idx, field in [(7, 'jami_hisoblangan'), (8, 'jshds'), (9, 'ijtimoiy_soliq'), (10, 'qolga_beriladigan')]:
+        ws.cell(row=jami_row, column=col_idx, value=sum(getattr(ih, field) for ih in vedomost))
+        ws.cell(row=jami_row, column=col_idx).font = Font(bold=True)
+    ws.cell(row=jami_row, column=1).font = Font(bold=True)
+
+    for col_letter, width in [('A',5),('B',30),('C',20),('D',30),('E',15),('F',12),
+                                ('G',15),('H',12),('I',12),('J',15),('K',15),('L',12),('M',18),('N',25)]:
+        ws.column_dimensions[col_letter].width = width
+
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+
+    fayl_nomi = f"ishhaqi_{yil}_{oy:02d}.xlsx"
+    return Response(
+        output,
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        headers={'Content-Disposition': f'attachment; filename={fayl_nomi}'}
+    )
+
+@app.route('/export/provodkalar/excel')
+@login_required
+def export_provodkalar_excel():
+    """Barcha provodkalarni 1C uchun yagona jadvalda eksport"""
+    try:
+        import openpyxl
+        from openpyxl.styles import Font, PatternFill, Alignment
+    except ImportError:
+        flash('openpyxl o\'rnatilmagan', 'danger')
+        return redirect(url_for('export_bosh'))
+
+    korxona_id = request.args.get('korxona_id', '')
+    yil        = int(request.args.get('yil',  date.today().year))
+    oy         = int(request.args.get('oy',   date.today().month))
+
+    import calendar
+    sana_dan   = date(yil, oy, 1)
+    sana_gacha = date(yil, oy, calendar.monthrange(yil, oy)[1])
+
+    provodkalar = []  # (sana, hujjat, dt, kt, summa, izoh)
+
+    # Kirim hujjatlari
+    kh_q = KirimHujjat.query.filter(KirimHujjat.sana >= sana_dan, KirimHujjat.sana <= sana_gacha)
+    if korxona_id:
+        kh_q = kh_q.filter_by(korxona_id=int(korxona_id))
+    for h in kh_q.all():
+        provodkalar.append((h.sana, f"Kirim {h.raqam or ''}", h.dt_hisob, h.kt_hisob,
+                            h.summa_bez_qqs, h.kontragent.nomi))
+        if h.qqs_bor and h.qqs_summa > 0:
+            provodkalar.append((h.sana, f"QQS kirim {h.raqam or ''}", '4410', h.kt_hisob,
+                                h.qqs_summa, f"QQS {h.kontragent.nomi}"))
+
+    # Bank
+    bk_q = BankOperatsiya.query.filter(BankOperatsiya.sana >= sana_dan, BankOperatsiya.sana <= sana_gacha)
+    if korxona_id:
+        bk_q = bk_q.filter_by(korxona_id=int(korxona_id))
+    for o in bk_q.all():
+        provodkalar.append((o.sana, f"Bank {o.raqam or ''}", o.dt_hisob, o.kt_hisob,
+                            o.summa, o.izoh or o.maqsad))
+
+    # Ish haqi
+    ih_q = IshHaqqi.query.filter_by(yil=yil, oy=oy)
+    if korxona_id:
+        ih_q = ih_q.filter_by(korxona_id=int(korxona_id))
+    for ih in ih_q.all():
+        provodkalar.append((sana_dan, f"Ish haqi {ih.xodim.fio}", '2010', '6710',
+                            ih.jami_hisoblangan, 'Ish haqi hisoblash'))
+        if ih.jshds > 0:
+            provodkalar.append((sana_dan, f"JShDS {ih.xodim.fio}", '6710', '6520',
+                                ih.jshds, 'JShDS 12%'))
+        if ih.ijtimoiy_soliq > 0:
+            provodkalar.append((sana_dan, f"Ijtimoiy {ih.xodim.fio}", '6710', '6530',
+                                ih.ijtimoiy_soliq, 'Ijtimoiy soliq 12%'))
+
+    provodkalar.sort(key=lambda x: x[0])
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = f"Provodkalar {yil}-{oy:02d}"
+
+    sarlavhalar = ['№','Sana','Hujjat','Дт','Кт','Summa','Izoh']
+    header_fill = PatternFill("solid", fgColor="0F3460")
+    header_font = Font(color="FFFFFF", bold=True, size=10)
+    for col, s in enumerate(sarlavhalar, 1):
+        cell = ws.cell(row=1, column=col, value=s)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal='center')
+
+    for i, (sana, hujjat, dt, kt, summa, izoh) in enumerate(provodkalar, 1):
+        ws.append([i, sana.strftime('%d.%m.%Y'), hujjat, dt, kt, summa, izoh])
+
+    jami_row = len(provodkalar) + 2
+    ws.cell(row=jami_row, column=1, value='JAMI:')
+    ws.cell(row=jami_row, column=6, value=sum(p[4] for p in provodkalar))
+    for col in [1, 6]:
+        ws.cell(row=jami_row, column=col).font = Font(bold=True)
+
+    for col_letter, width in [('A',5),('B',12),('C',30),('D',8),('E',8),('F',18),('G',30)]:
+        ws.column_dimensions[col_letter].width = width
+
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+
+    fayl_nomi = f"provodkalar_1C_{yil}_{oy:02d}.xlsx"
+    return Response(
+        output,
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        headers={'Content-Disposition': f'attachment; filename={fayl_nomi}'}
+    )
 
 # ─────────────────────────────────────────
 # ISHGA TUSHURISH

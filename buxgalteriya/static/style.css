@@ -401,3 +401,29 @@ a { text-decoration: none; color: inherit; }
 
 /* provodka mini (jadval ichida) */
 .provodka-mini { display:inline-flex; gap:4px; align-items:center; }
+
+/* ═══════════════════════════════════════
+   EXPORT KARTALAR
+═══════════════════════════════════════ */
+.export-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+.export-card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  border: 2px solid #e0e0e0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.export-card:hover { border-color: #3b82f6; box-shadow: 0 6px 20px rgba(59,130,246,0.12); }
+.export-icon  { font-size: 36px; }
+.export-title { font-size: 16px; font-weight: 700; color: #1a1a2e; }
+.export-desc  { font-size: 13px; color: #666; line-height: 1.6; }
+.export-1c    { font-size: 11px; color: #888; background: #f8f9ff; padding: 6px 10px; border-radius: 6px; }

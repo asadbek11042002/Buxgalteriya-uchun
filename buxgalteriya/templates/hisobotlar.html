@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Hisobotlar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>📁 Hisobotlar</h1>
+</div>
+
+<div class="quick-grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">
+  <a href="{{ url_for('hisobot_tannarx') }}" class="quick-card">
+    <span class="quick-icon">🏗️</span>
+    <span><strong>Tannarx hisobi</strong><br><small>2010 — xarajatlar bo'yicha</small></span>
+  </a>
+  <a href="{{ url_for('hisobot_kontragent') }}" class="quick-card">
+    <span class="quick-icon">🏭</span>
+    <span><strong>Kontragentlar qarzdorligi</strong><br><small>Kirim vs To'lov</small></span>
+  </a>
+  <a href="{{ url_for('qqs_hisobi') }}" class="quick-card">
+    <span class="quick-icon">📊</span>
+    <span><strong>QQS hisobi</strong><br><small>Choraklik hisob-kitob</small></span>
+  </a>
+  <a href="{{ url_for('export_bosh') }}" class="quick-card">
+    <span class="quick-icon">💾</span>
+    <span><strong>1C Export</strong><br><small>Excel / provodkalar</small></span>
+  </a>
+</div>
+{% endblock %}

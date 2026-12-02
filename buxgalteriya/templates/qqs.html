@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% block title %}QQS hisobi{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>📊 QQS hisobi (НДС)</h1>
+</div>
+
+<!-- FILTER -->
+<div class="filter-bar">
+  <form method="GET" class="filter-form">
+    <select name="korxona_id">
+      <option value="">Barcha korxonalar</option>
+      {% for k in korxonalar %}
+      <option value="{{ k.id }}" {% if korxona_id|string==k.id|string %}selected{% endif %}>{{ k.nomi }}</option>
+      {% endfor %}
+    </select>
+    <select name="yil">
+      {% for y in range(2023, 2028) %}
+      <option value="{{ y }}" {% if yil==y %}selected{% endif %}>{{ y }}-yil</option>
+      {% endfor %}
+    </select>
+    <select name="chorak">
+      <option value="1" {% if chorak==1 %}selected{% endif %}>I chorak (Yan-Mar)</option>
+      <option value="2" {% if chorak==2 %}selected{% endif %}>II chorak (Apr-Iyn)</option>
+      <option value="3" {% if chorak==3 %}selected{% endif %}>III chorak (Iyl-Sen)</option>
+      <option value="4" {% if chorak==4 %}selected{% endif %}>IV chorak (Okt-Dek)</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Ko'rsatish</button>
+  </form>
+</div>
+
+<!-- DAVR -->
+<div class="summary-bar" style="background:#eff6ff;border:1.5px solid #bfdbfe">
+  <div class="summary-item">
+    <span class="summary-label">Davr:</span>
+    <span class="summary-value">{{ yil }}-yil, {{ chorak }}-chorak</span>
+  </div>
+  <div class="summary-item">
+    <span class="summary-label">Sana:</span>
+    <span class="summary-value">{{ sana_dan.strftime('%d.%m.%Y') }} — {{ sana_gacha.strftime('%d.%m.%Y') }}</span>
+  </div>
+</div>
+
+<!-- QQS HISOBI JADVALI -->
+<div class="detail-grid" style="margin-top:20px">
+
+  <!-- KIRIM QQS (Дт 4410) -->
+  <div class="detail-card">
+    <div class="detail-card-title">⬇️ Kirish QQS — Дт 4410 (xaridlar)</div>
+    <table class="detail-table">
+      <tr><td>Jami xarid summasi (QQSsiz)</td><td><strong>{{ "{:,.0f}".format(kirim_hujjatlar|sum(attribute='summa_bez_qqs')) }} so'm</strong></td></tr>
+      <tr><td>QQS summasi (12%)</td><td><strong style="color:#3b82f6">{{ "{:,.0f}".format(qqs_kirim) }} so'm</strong></td></tr>
+      <tr><td>Hujjatlar soni</td><td>{{ kirim_hujjatlar|length }} ta</td></tr>
+    </table>
+    <div style="margin-top:8px">
+      <span class="provodka-dt">Дт 4410</span> / <span class="provodka-kt">Кт 6010</span>
+      <small style="color:#666"> — QQS kirim hujjat bo'yicha</small>
+    </div>
+  </div>
+
+  <!-- CHIQIM QQS (Дт 6410) -->
+  <div class="detail-card">
+    <div class="detail-card-title">⬆️ Chiqish QQS — Дт 6410 (sotuv)</div>
+    <table class="detail-table">
+      <tr><td>Jami shartnoma summasi (QQSsiz)</td><td><strong>{{ "{:,.0f}".format(shartnomalar_qqs|sum(attribute='summa_bez_qqs')) }} so'm</strong></td></tr>
+      <tr><td>QQS summasi (12%)</td><td><strong style="color:#16a34a">{{ "{:,.0f}".format(qqs_chiqim) }} so'm</strong></td></tr>
+      <tr><td>Shartnomalar soni</td><td>{{ shartnomalar_qqs|length }} ta</td></tr>
+    </table>
+    <div style="margin-top:8px">
+      <span class="provodka-dt">Дт 6410</span> / <span class="provodka-kt">Кт 9010</span>
+      <small style="color:#666"> — QQS hisoblash (sotuv)</small>
+    </div>
+  </div>
+
+  <!-- NATIJA -->
+  <div class="detail-card" style="border-left:4px solid {% if qqs_tolash > 0 %}#ef4444{% else %}#22c55e{% endif %}">
+    <div class="detail-card-title">🧮 Hisob-kitob natijasi</div>
+    <table class="detail-table">
+      <tr><td>Chiqish QQS (sotuv)</td><td><strong style="color:#16a34a">{{ "{:,.0f}".format(qqs_chiqim) }}</strong></td></tr>
+      <tr><td>Kirish QQS (xarid)</td><td><strong style="color:#3b82f6">{{ "{:,.0f}".format(qqs_kirim) }}</strong></td></tr>
+      {% if qqs_tolash > 0 %}
+      <tr class="total-row"><td><strong>TO'LASH KERAK</strong></td>
+        <td><strong style="font-size:18px;color:#ef4444">{{ "{:,.0f}".format(qqs_tolash) }} so'm</strong></td></tr>
+      {% else %}
+      <tr class="total-row"><td><strong>ORTIQCHA (keyingi davrga)</strong></td>
+        <td><strong style="font-size:18px;color:#22c55e">{{ "{:,.0f}".format(qqs_ortiqcha) }} so'm</strong></td></tr>
+      {% endif %}
+    </table>
+    {% if qqs_tolash > 0 %}
+    <div class="provodka-box" style="margin-top:12px">
+      <div class="provodka-row">
+        <span class="provodka-dt">Дт 6410</span>
+        <span class="provodka-kt">Кт 5110</span>
+        <span class="provodka-sum">{{ "{:,.0f}".format(qqs_tolash) }} so'm</span>
+        <span class="provodka-desc">— QQS to'lash</span>
+      </div>
+      <div class="provodka-note">
+        <strong>1C:</strong> Банк и касса → Банковские выписки → Списание с расчетного счета<br>
+        Вид операции: <strong>Перечисление налога</strong>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- XARID QQS TAFSILOTI -->
+{% if kirim_hujjatlar %}
+<div class="section-title" style="margin-top:24px">📦 Xarid hujjatlari (QQS bilan)</div>
+<table class="table">
+  <thead>
+    <tr><th>Sana</th><th>Hujjat №</th><th>Kontragent</th><th>Turi</th><th>Summa (QQSsiz)</th><th>QQS (12%)</th><th>Jami</th></tr>
+  </thead>
+  <tbody>
+    {% for h in kirim_hujjatlar %}
+    <tr>
+      <td>{{ h.sana }}</td>
+      <td>{{ h.raqam or '—' }}</td>
+      <td>{{ h.kontragent.nomi }}</td>
+      <td>{{ h.turi }}</td>
+      <td>{{ "{:,.0f}".format(h.summa_bez_qqs) }}</td>
+      <td><span class="badge green">{{ "{:,.0f}".format(h.qqs_summa) }}</span></td>
+      <td><strong>{{ "{:,.0f}".format(h.jami_summa) }}</strong></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<!-- SOTUV QQS TAFSILOTI -->
+{% if shartnomalar_qqs %}
+<div class="section-title" style="margin-top:24px">📋 Shartnomalar (sotuv QQS)</div>
+<table class="table">
+  <thead>
+    <tr><th>Sana</th><th>Shartnoma №</th><th>Buyurtmachi</th><th>Summa (QQSsiz)</th><th>QQS (12%)</th><th>Jami</th></tr>
+  </thead>
+  <tbody>
+    {% for s in shartnomalar_qqs %}
+    <tr>
+      <td>{{ s.sana }}</td>
+      <td>{{ s.raqam }}</td>
+      <td>{{ s.buyurtmachi.nomi }}</td>
+      <td>{{ "{:,.0f}".format(s.summa_bez_qqs) }}</td>
+      <td><span class="badge blue">{{ "{:,.0f}".format(s.qqs_summa) }}</span></td>
+      <td><strong>{{ "{:,.0f}".format(s.jami_summa) }}</strong></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% endblock %}
