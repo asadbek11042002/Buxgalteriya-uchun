@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Buxgalteriya Tizimi{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+{% if current_user.is_authenticated %}
+<!-- ═══════════════ MENYU ═══════════════ -->
+<nav class="navbar">
+  <div class="nav-brand">📊 Buxgalteriya</div>
+  <ul class="nav-links">
+    <li><a href="{{ url_for('dashboard') }}" {% if request.endpoint=='dashboard' %}class="active"{% endif %}>🏠 Bosh sahifa</a></li>
+    <li><a href="{{ url_for('korxonalar_list') }}" {% if 'korxona' in request.endpoint %}class="active"{% endif %}>🏢 Korxonalar</a></li>
+    <li class="nav-disabled">📋 Shartnomalar</li>
+    <li class="nav-disabled">📦 Kirim</li>
+    <li class="nav-disabled">🏦 Bank</li>
+    <li class="nav-disabled">👷 Ish haqi</li>
+    <li class="nav-disabled">📊 QQS</li>
+    <li class="nav-disabled">📁 Hisobotlar</li>
+    <li class="nav-disabled">1C Export</li>
+  </ul>
+  <div class="nav-user">
+    👤 {{ current_user.full_name or current_user.username }}
+    &nbsp;|&nbsp;
+    <a href="{{ url_for('logout') }}">Chiqish</a>
+  </div>
+</nav>
+{% endif %}
+
+<!-- ═══════════════ XABARLAR ═══════════════ -->
+<div class="container">
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
+{% block content %}{% endblock %}
+</div>
+
+</body>
+</html>
