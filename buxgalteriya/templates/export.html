@@ -2,10 +2,10 @@
 {% block title %}1C Export{% endblock %}
 {% block content %}
 <div class="page-header">
-  <h1>💾 1C Export — Excel</h1>
+  <h1>💾 1C Export — Excel va XML</h1>
 </div>
 
-<!-- FILTR (barcha exportlar uchun) -->
+<!-- FILTR -->
 <div class="filter-bar">
   <form id="export-filter" class="filter-form">
     <select name="korxona_id" id="korxona_id">
@@ -28,115 +28,158 @@
   </form>
 </div>
 
-<!-- EXPORT KARTALAR -->
+<!-- ═══════ 1C XML IMPORT (TO'LIQ INTEGRATSIYA) ═══════ -->
+<div class="section-title" style="margin-top:20px">
+  🖥️ 1C Универсальный обмен данными — XML
+  <span style="background:#dcfce7;color:#16a34a;font-size:12px;padding:3px 10px;border-radius:20px;margin-left:8px">Avtomatik import</span>
+</div>
+
 <div class="export-grid">
 
-  <div class="export-card">
-    <div class="export-icon">📦</div>
-    <div class="export-title">Kirim hujjatlari</div>
+  <!-- BANK XML -->
+  <div class="export-card" style="border-color:#0f3460;border-width:2px">
+    <div class="export-icon">🏦</div>
+    <div class="export-title">Bank operatsiyalari — XML</div>
     <div class="export-desc">
-      Materiallar, xizmatlar, subpudrat<br>
+      1C ga to'g'ridan-to'g'ri import<br>
+      <span class="provodka-dt" style="font-size:11px">Дт 6010</span> /
+      <span class="provodka-kt" style="font-size:11px">Кт 5110</span> va boshqalar
+    </div>
+    <div class="export-1c">
+      <strong>1C:</strong> Администрирование → Универсальный обмен данными → Загрузка данных
+    </div>
+    <a href="#" class="btn btn-primary" style="background:#0f3460" onclick="xmlYuklash('bank')">
+      🖥️ XML yuklab olish (1C uchun)
+    </a>
+  </div>
+
+  <!-- EHF CHIQIM XML -->
+  <div class="export-card" style="border-color:#0f3460;border-width:2px">
+    <div class="export-icon">🧾</div>
+    <div class="export-title">EHF chiqim — XML</div>
+    <div class="export-desc">
+      Реализация товаров/услуг<br>
+      <span class="provodka-dt" style="font-size:11px">Дт 4010</span> /
+      <span class="provodka-kt" style="font-size:11px">Кт 9030</span>
+    </div>
+    <div class="export-1c">
+      <strong>1C:</strong> Продажи → Реализация (акты, накладные)
+    </div>
+    <a href="#" class="btn btn-primary" style="background:#0f3460" onclick="xmlYuklashEhf('chiqim')">
+      🖥️ XML yuklab olish (1C uchun)
+    </a>
+  </div>
+
+  <!-- EHF KIRIM XML -->
+  <div class="export-card" style="border-color:#0f3460;border-width:2px">
+    <div class="export-icon">📥</div>
+    <div class="export-title">EHF kirim (ВХК) — XML</div>
+    <div class="export-desc">
+      Поступление товаров/услуг<br>
       <span class="provodka-dt" style="font-size:11px">Дт 2010</span> /
       <span class="provodka-kt" style="font-size:11px">Кт 6010</span>
     </div>
     <div class="export-1c">
       <strong>1C:</strong> Покупки → Поступление (акты, накладные)
     </div>
+    <a href="#" class="btn btn-primary" style="background:#0f3460" onclick="xmlYuklashEhf('kirim')">
+      🖥️ XML yuklab olish (1C uchun)
+    </a>
+  </div>
+
+  <!-- KIRIM XML -->
+  <div class="export-card" style="border-color:#0f3460;border-width:2px">
+    <div class="export-icon">📦</div>
+    <div class="export-title">Kirim hujjatlari (ВХК) — XML</div>
+    <div class="export-desc">
+      Material, xizmat, subpudrat<br>
+      <span class="provodka-dt" style="font-size:11px">Дт 2010</span> /
+      <span class="provodka-kt" style="font-size:11px">Кт 6010</span>
+    </div>
+    <div class="export-1c">
+      <strong>1C:</strong> Покупки → Поступление (акты, накладные)
+    </div>
+    <a href="#" class="btn btn-primary" style="background:#0f3460" onclick="xmlYuklash('kirim')">
+      🖥️ XML yuklab olish (1C uchun)
+    </a>
+  </div>
+
+</div>
+
+<!-- ═══════ EXCEL EXPORT ═══════ -->
+<div class="section-title" style="margin-top:28px">📊 Excel eksport</div>
+
+<div class="export-grid">
+
+  <div class="export-card">
+    <div class="export-icon">📦</div>
+    <div class="export-title">Kirim hujjatlari — Excel</div>
+    <div class="export-desc">Materiallar, xizmatlar, subpudrat</div>
+    <div class="export-1c"><strong>1C:</strong> Покупки → Поступление</div>
     <a href="#" class="btn btn-primary" onclick="yuklash('kirim')">⬇️ Excel yuklab olish</a>
   </div>
 
   <div class="export-card">
     <div class="export-icon">🏦</div>
-    <div class="export-title">Bank operatsiyalari</div>
-    <div class="export-desc">
-      To'lov topshiriqnomalari, avanslар<br>
-      <span class="provodka-dt" style="font-size:11px">Дт 6010</span> /
-      <span class="provodka-kt" style="font-size:11px">Кт 5110</span>
-    </div>
-    <div class="export-1c">
-      <strong>1C:</strong> Банк и касса → Банковские выписки
-    </div>
+    <div class="export-title">Bank operatsiyalari — Excel</div>
+    <div class="export-desc">To'lov topshiriqnomalari</div>
+    <div class="export-1c"><strong>1C:</strong> Банк и касса → Выписки</div>
     <a href="#" class="btn btn-primary" onclick="yuklash('bank')">⬇️ Excel yuklab olish</a>
   </div>
 
   <div class="export-card">
     <div class="export-icon">👷</div>
-    <div class="export-title">Ish haqi vedomosti</div>
-    <div class="export-desc">
-      Xodimlar, JShDS, ijtimoiy soliq<br>
-      <span class="provodka-dt" style="font-size:11px">Дт 2010</span> /
-      <span class="provodka-kt" style="font-size:11px">Кт 6710</span>
-    </div>
-    <div class="export-1c">
-      <strong>1C:</strong> Зарплата → Начисление зарплаты
-    </div>
+    <div class="export-title">Ish haqi vedomosti — Excel</div>
+    <div class="export-desc">Xodimlar, JShDS, ijtimoiy soliq</div>
+    <div class="export-1c"><strong>1C:</strong> Зарплата → Начисление</div>
     <a href="#" class="btn btn-primary" onclick="yuklash('ishhaqi')">⬇️ Excel yuklab olish</a>
   </div>
 
-  <div class="export-card" style="border-color:#0f3460">
+  <div class="export-card">
     <div class="export-icon">🖥️</div>
-    <div class="export-title">Barcha provodkalar (1C uchun)</div>
-    <div class="export-desc">
-      Oylik barcha Дт/Кт provodkalar<br>
-      bitta jadvalda — 1Cga import uchun tayyor
-    </div>
-    <div class="export-1c">
-      <strong>1C:</strong> Операции → Операции, введённые вручную
-    </div>
-    <a href="#" class="btn btn-primary" style="background:#0f3460" onclick="yuklash('provodkalar')">⬇️ 1C Provodkalar Excel</a>
+    <div class="export-title">Barcha provodkalar — Excel</div>
+    <div class="export-desc">Oylik Дт/Кт provodkalar</div>
+    <div class="export-1c"><strong>1C:</strong> Операции → Вручную</div>
+    <a href="#" class="btn btn-primary" onclick="yuklash('provodkalar')">⬇️ Excel yuklab olish</a>
   </div>
 
 </div>
 
-<!-- 1C DA IMPORT QILISH YO'RIQNOMASI -->
-<div class="detail-card" style="margin-top:24px">
-  <div class="detail-card-title">📖 1Cda Excel import qilish yo'riqnomasi</div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:13px;line-height:1.8">
-    <div>
-      <strong>📦 Kirim hujjatlari import:</strong><br>
-      1. Покупки → Поступление (акты, накладные)<br>
-      2. Yangi hujjat yarating<br>
-      3. Korxona, kontragent, sanani kiriting<br>
-      4. Exceldan summani ko'chirib kiriting<br>
-      5. QQS bor bo'lsa — Счет-фактура полученный ni belgilang<br>
-      6. Hujjatni проведите
-    </div>
-    <div>
-      <strong>🏦 Bank import:</strong><br>
-      1. Банк и касса → Банковские выписки<br>
-      2. Davr uchun загрузить выписку bosing<br>
-      3. Yoki qo'lda: Поступление / Списание<br>
-      4. Exceldan raqam va summani kiriting<br>
-      5. Мaqsadga qarab Вид операции tanlang<br>
-      6. Hujjatni проведите
-    </div>
-    <div>
-      <strong>👷 Ish haqi import:</strong><br>
-      1. Зарплата → Начисление зарплаты<br>
-      2. Davr tanlang (oy/yil)<br>
-      3. Xodimlarni qo'shib summalarni kiriting<br>
-      4. JShDS va ijtimoiy soliq avtomatik hisoblanadi<br>
-      5. Hujjatni проведите
-    </div>
-    <div>
-      <strong>🖥️ Provodkalar import:</strong><br>
-      1. Операции → Операции, введённые вручную<br>
-      2. Yangi операция yarating<br>
-      3. Exceldan Дт, Кт, summa va izohni kiriting<br>
-      4. Har bir qator uchun alohida проводка<br>
-      5. Hujjatni проведите<br>
-      6. Отчеты → ОСВ orqali tekshiring
-    </div>
+<!-- 1C DA XML IMPORT QILISH YO'RIQNOMASI -->
+<div class="detail-card" style="margin-top:24px;border-left:4px solid #0f3460">
+  <div class="detail-card-title">📖 1C da XML import qilish — Bosqichma-bosqich</div>
+  <div style="font-size:13px;line-height:2">
+    <strong>1.</strong> Yuqoridan kerakli XML faylni yuklab oling<br>
+    <strong>2.</strong> 1C da oching:
+    <code style="background:#f0f4ff;padding:2px 8px;border-radius:4px">
+      Администрирование → Универсальный обмен данными в формате XML
+    </code><br>
+    <strong>3.</strong> <strong>Загрузка данных</strong> tabini bosing<br>
+    <strong>4.</strong> <strong>"Имя файла данных на сервере"</strong> yonidagi <strong>...</strong> tugmasini bosing<br>
+    <strong>5.</strong> Yuklab olingan XML faylni tanlang<br>
+    <strong>6.</strong> <strong>"Загрузить данные"</strong> tugmasini bosing<br>
+    <strong>7.</strong> Hujjatlar avtomatik 1C ga tushadi ✅<br>
+    <strong>8.</strong> Tekshirish:
+    <code style="background:#f0f4ff;padding:2px 8px;border-radius:4px">
+      Отчеты → Оборотно-сальдовая ведомость
+    </code>
   </div>
 </div>
 
 <script>
+function params() {
+  return '?korxona_id=' + document.getElementById('korxona_id').value +
+         '&yil='        + document.getElementById('yil_sel').value +
+         '&oy='         + document.getElementById('oy_sel').value;
+}
 function yuklash(tur) {
-  var kid = document.getElementById('korxona_id').value;
-  var yil = document.getElementById('yil_sel').value;
-  var oy  = document.getElementById('oy_sel').value;
-  var url = '/export/' + tur + '/excel?korxona_id=' + kid + '&yil=' + yil + '&oy=' + oy;
-  window.location.href = url;
+  window.location.href = '/export/' + tur + '/excel' + params();
+}
+function xmlYuklash(tur) {
+  window.location.href = '/export/' + tur + '/xml' + params();
+}
+function xmlYuklashEhf(turi) {
+  window.location.href = '/export/ehf/xml' + params() + '&turi=' + turi;
 }
 </script>
 {% endblock %}

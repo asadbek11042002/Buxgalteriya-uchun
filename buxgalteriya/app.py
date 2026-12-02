@@ -2,6 +2,7 @@ from flask import Flask, render_template, redirect, url_for, request, flash, ses
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from database import db, User, Korxona, Buyurtmachi, Shartnoma, Kontragent, KirimHujjat, BankOperatsiya, Xodim, IshHaqqi, EHF, KassaOperatsiya, Avans
+from onec_export import bank_xml_yasash, ehf_chiqim_xml, ehf_kirim_xml, kirim_xml
 from datetime import date, datetime
 import os, io
 
@@ -1647,6 +1648,127 @@ def export_kirim_excel():
     return Response(
         output,
         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        headers={'Content-Disposition': f'attachment; filename={fayl_nomi}'}
+    )
+
+@app.route('/export/bank/xml')
+@login_required
+def export_bank_xml():
+    """Bank operatsiyalarini 1C XML formatda eksport — Универсальный обмен данными"""
+    korxona_id = request.args.get('korxona_id', '')
+    yil        = int(request.args.get('yil',  date.today().year))
+    oy         = int(request.args.get('oy',   date.today().month))
+
+    import calendar
+    sana_dan   = date(yil, oy, 1)
+    sana_gacha = date(yil, oy, calendar.monthrange(yil, oy)[1])
+
+    q = BankOperatsiya.query.filter(
+        BankOperatsiya.sana >= sana_dan,
+        BankOperatsiya.sana <= sana_gacha
+    )
+    if korxona_id:
+        q = q.filter_by(korxona_id=int(korxona_id))
+    operatsiyalar = q.order_by(BankOperatsiya.sana).all()
+
+    if not operatsiyalar:
+        flash('Bu davr uchun bank operatsiyalari yo\'q!', 'warning')
+        return redirect(url_for('export_bosh'))
+
+    # Korxona
+    if korxona_id:
+        korxona = Korxona.query.get(int(korxona_id))
+    else:
+        korxona = Korxona.query.filter_by(faol=True).first()
+
+    xml_matn = bank_xml_yasash(operatsiyalar, korxona)
+    fayl_nomi = f"bank_1C_{yil}_{oy:02d}.xml"
+
+    return Response(
+        xml_matn,
+        mimetype='application/xml',
+        headers={'Content-Disposition': f'attachment; filename={fayl_nomi}'}
+    )
+
+@app.route('/export/ehf/xml')
+@login_required
+def export_ehf_xml():
+    """EHF ni 1C XML formatda eksport"""
+    korxona_id = request.args.get('korxona_id', '')
+    yil        = int(request.args.get('yil',  date.today().year))
+    oy         = int(request.args.get('oy',   date.today().month))
+    turi       = request.args.get('turi', 'chiqim')  # chiqim | kirim
+
+    import calendar
+    sana_dan   = date(yil, oy, 1)
+    sana_gacha = date(yil, oy, calendar.monthrange(yil, oy)[1])
+
+    q = EHF.query.filter(
+        EHF.sana >= sana_dan,
+        EHF.sana <= sana_gacha,
+        EHF.turi == turi
+    )
+    if korxona_id:
+        q = q.filter_by(korxona_id=int(korxona_id))
+    ehflar = q.order_by(EHF.sana).all()
+
+    if not ehflar:
+        flash('Bu davr uchun EHF yo\'q!', 'warning')
+        return redirect(url_for('export_bosh'))
+
+    if korxona_id:
+        korxona = Korxona.query.get(int(korxona_id))
+    else:
+        korxona = Korxona.query.filter_by(faol=True).first()
+
+    if turi == 'chiqim':
+        xml_matn = ehf_chiqim_xml(ehflar, korxona)
+        fayl_nomi = f"ehf_chiqim_1C_{yil}_{oy:02d}.xml"
+    else:
+        xml_matn = ehf_kirim_xml(ehflar, korxona)
+        fayl_nomi = f"ehf_kirim_1C_{yil}_{oy:02d}.xml"
+
+    return Response(
+        xml_matn,
+        mimetype='application/xml',
+        headers={'Content-Disposition': f'attachment; filename={fayl_nomi}'}
+    )
+
+@app.route('/export/kirim/xml')
+@login_required
+def export_kirim_xml():
+    """Kirim hujjatlarini 1C XML formatda eksport (ВХК)"""
+    korxona_id = request.args.get('korxona_id', '')
+    yil        = int(request.args.get('yil',  date.today().year))
+    oy         = int(request.args.get('oy',   date.today().month))
+
+    import calendar
+    sana_dan   = date(yil, oy, 1)
+    sana_gacha = date(yil, oy, calendar.monthrange(yil, oy)[1])
+
+    q = KirimHujjat.query.filter(
+        KirimHujjat.sana >= sana_dan,
+        KirimHujjat.sana <= sana_gacha
+    )
+    if korxona_id:
+        q = q.filter_by(korxona_id=int(korxona_id))
+    hujjatlar = q.order_by(KirimHujjat.sana).all()
+
+    if not hujjatlar:
+        flash('Bu davr uchun kirim hujjatlari yo\'q!', 'warning')
+        return redirect(url_for('export_bosh'))
+
+    if korxona_id:
+        korxona = Korxona.query.get(int(korxona_id))
+    else:
+        korxona = Korxona.query.filter_by(faol=True).first()
+
+    xml_matn = kirim_xml(hujjatlar, korxona)
+    fayl_nomi = f"kirim_VHK_1C_{yil}_{oy:02d}.xml"
+
+    return Response(
+        xml_matn,
+        mimetype='application/xml',
         headers={'Content-Disposition': f'attachment; filename={fayl_nomi}'}
     )
 
