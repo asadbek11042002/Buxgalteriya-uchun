@@ -1651,6 +1651,20 @@ def export_kirim_excel():
         headers={'Content-Disposition': f'attachment; filename={fayl_nomi}'}
     )
 
+@app.route('/export/rules/xml')
+@login_required
+def export_rules_xml():
+    """1C Правила обмена faylini yuklab olish"""
+    import os
+    rules_path = os.path.join(os.path.dirname(__file__), 'onec_rules.xml')
+    with open(rules_path, 'r', encoding='utf-8') as f:
+        content = f.read()
+    return Response(
+        content,
+        mimetype='application/xml',
+        headers={'Content-Disposition': 'attachment; filename=pravila_obmena.xml'}
+    )
+
 @app.route('/export/bank/xml')
 @login_required
 def export_bank_xml():
