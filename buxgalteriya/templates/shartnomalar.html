@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Shartnomalar{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>📋 Shartnomalar</h1>
+  <a href="{{ url_for('shartnoma_yangi') }}" class="btn btn-primary">+ Yangi shartnoma</a>
+</div>
+
+<!-- FILTER -->
+<div class="filter-bar">
+  <form method="GET" class="filter-form">
+    <input type="text" name="q" value="{{ q }}" placeholder="🔍 Raqam yoki obyekt nomi...">
+    <select name="korxona_id">
+      <option value="">Barcha korxonalar</option>
+      {% for k in korxonalar %}
+      <option value="{{ k.id }}" {% if korxona_id|string == k.id|string %}selected{% endif %}>{{ k.nomi }}</option>
+      {% endfor %}
+    </select>
+    <select name="holat">
+      <option value="">Barcha holatlar</option>
+      <option value="faol"          {% if holat=='faol' %}selected{% endif %}>Faol</option>
+      <option value="bajarilgan"    {% if holat=='bajarilgan' %}selected{% endif %}>Bajarilgan</option>
+      <option value="toxtatilgan"   {% if holat=='toxtatilgan' %}selected{% endif %}>To'xtatilgan</option>
+      <option value="bekor_qilingan"{% if holat=='bekor_qilingan' %}selected{% endif %}>Bekor qilingan</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Qidirish</button>
+    <a href="{{ url_for('shartnomalar_list') }}" class="btn">Tozalash</a>
+  </form>
+</div>
+
+<!-- JAMI SUMMALAR -->
+{% if shartnomalar %}
+<div class="summary-bar">
+  <div class="summary-item">
+    <span class="summary-label">Jami shartnomalar:</span>
+    <span class="summary-value">{{ shartnomalar|length }} ta</span>
+  </div>
+  <div class="summary-item">
+    <span class="summary-label">Jami summa:</span>
+    <span class="summary-value blue">{{ "{:,.0f}".format(jami) }} so'm</span>
+  </div>
+  <div class="summary-item">
+    <span class="summary-label">Shu jumladan QQS:</span>
+    <span class="summary-value green">{{ "{:,.0f}".format(jami_qqs) }} so'm</span>
+  </div>
+</div>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>№ Shartnoma</th>
+      <th>Sana</th>
+      <th>Korxona</th>
+      <th>Buyurtmachi</th>
+      <th>Obyekt / Ish turi</th>
+      <th>Summa (QQSsiz)</th>
+      <th>QQS</th>
+      <th>Jami</th>
+      <th>Holat</th>
+      <th>Amallar</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for s in shartnomalar %}
+    <tr>
+      <td>
+        <a href="{{ url_for('shartnoma_detail', sid=s.id) }}" style="color:#3b82f6;font-weight:600">
+          {{ s.raqam }}
+        </a>
+        <br><small class="text-muted">{{ s.turi }}</small>
+      </td>
+      <td>{{ s.sana }}</td>
+      <td><small>{{ s.korxona.nomi }}</small></td>
+      <td><small>{{ s.buyurtmachi.nomi }}</small></td>
+      <td>
+        {% if s.obyekt_nomi %}<strong>{{ s.obyekt_nomi }}</strong><br>{% endif %}
+        <small>{{ s.ish_turi or '—' }}</small>
+      </td>
+      <td>{{ "{:,.0f}".format(s.summa_bez_qqs) }}</td>
+      <td>
+        {% if s.qqs_bor %}
+          <span class="badge green">{{ "{:,.0f}".format(s.qqs_summa) }}</span>
+        {% else %}
+          <span class="badge">Siz NDS</span>
+        {% endif %}
+      </td>
+      <td><strong>{{ "{:,.0f}".format(s.jami_summa) }}</strong></td>
+      <td>
+        {% if s.holat == 'faol' %}<span class="badge green">Faol</span>
+        {% elif s.holat == 'bajarilgan' %}<span class="badge blue">Bajarilgan</span>
+        {% elif s.holat == 'toxtatilgan' %}<span class="badge red">To'xtatilgan</span>
+        {% else %}<span class="badge">{{ s.holat }}</span>{% endif %}
+      </td>
+      <td>
+        <a href="{{ url_for('shartnoma_detail', sid=s.id) }}" class="btn btn-sm">👁️</a>
+        <a href="{{ url_for('shartnoma_tahrir', sid=s.id) }}" class="btn btn-sm">✏️</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  <div style="font-size:48px">📋</div>
+  <p>Hali shartnoma qo'shilmagan.</p>
+  <a href="{{ url_for('shartnoma_yangi') }}" class="btn btn-primary">+ Birinchi shartnomani qo'shish</a>
+</div>
+{% endif %}
+{% endblock %}

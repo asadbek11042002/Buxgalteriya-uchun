@@ -15,7 +15,8 @@
   <ul class="nav-links">
     <li><a href="{{ url_for('dashboard') }}" {% if request.endpoint=='dashboard' %}class="active"{% endif %}>🏠 Bosh sahifa</a></li>
     <li><a href="{{ url_for('korxonalar_list') }}" {% if 'korxona' in request.endpoint %}class="active"{% endif %}>🏢 Korxonalar</a></li>
-    <li class="nav-disabled">📋 Shartnomalar</li>
+    <li><a href="{{ url_for('shartnomalar_list') }}" {% if 'shartnoma' in request.endpoint %}class="active"{% endif %}>📋 Shartnomalar</a></li>
+    <li><a href="{{ url_for('buyurtmachilar_list') }}" {% if 'buyurtmachi' in request.endpoint %}class="active"{% endif %}>🏛️ Buyurtmachilar</a></li>
     <li class="nav-disabled">📦 Kirim</li>
     <li class="nav-disabled">🏦 Bank</li>
     <li class="nav-disabled">👷 Ish haqi</li>
