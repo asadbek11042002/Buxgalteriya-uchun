@@ -132,7 +132,7 @@ def bank_xml_yasash(operatsiyalar, korxona):
 
             prov = ET.SubElement(doc, 'Проводка')
             ET.SubElement(prov, 'Дебет').text         = op.dt_hisob or '5110'
-            ET.SubElement(prov, 'Кредит').text        = op.kt_hisob or '6210'
+            ET.SubElement(prov, 'Кредит').text        = op.kt_hisob or '6310'
             ET.SubElement(prov, 'Сумма').text         = summa_format(op.summa)
 
             ET.SubElement(doc, 'Комментарий').text    = op.izoh or op.maqsad or ''

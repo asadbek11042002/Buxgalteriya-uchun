@@ -89,7 +89,7 @@
               <span>1C provodka:</span>
               <span>
                 <span class="provodka-dt" id="show_dt_kassa">Дт {{ op.dt_hisob if op else '5010' }}</span> /
-                <span class="provodka-kt" id="show_kt_kassa">Кт {{ op.kt_hisob if op else '6210' }}</span>
+                <span class="provodka-kt" id="show_kt_kassa">Кт {{ op.kt_hisob if op else '6310' }}</span>
               </span>
             </div>
             <div class="calc-row">
@@ -119,7 +119,7 @@
 
 <script>
 var KASSA_INFO = {
-  buyurtmachidan: ['5010','6210','— buyurtmachidan naqd avans','Банк и касса → Касса → Приходный кассовый ордер'],
+  buyurtmachidan: ['5010','6310','— buyurtmachidan naqd avans','Банк и касса → Касса → Приходный кассовый ордер'],
   boshqa_kirim:   ['5010','9390','— boshqa naqd kirim',        'Банк и касса → Касса → Приходный кассовый ордер'],
   ish_haqi:       ['6710','5010','— ish haqi naqd berish',     'Банк и касса → Касса → Расходный кассовый ордер'],
   material_uchun: ['6010','5010','— material uchun naqd',      'Банк и касса → Касса → Расходный кассовый ордер'],

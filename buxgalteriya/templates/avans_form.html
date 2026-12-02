@@ -123,11 +123,11 @@
       <div class="provodka-box" style="margin-top:12px">
         <div class="provodka-row">
           <span class="provodka-dt" id="show_avans_dt">Дт 5110</span>
-          <span class="provodka-kt" id="show_avans_kt">Кт 6210</span>
+          <span class="provodka-kt" id="show_avans_kt">Кт 6310</span>
           <span id="show_avans_izoh" class="provodka-desc">— buyurtmachidan avans (bank)</span>
         </div>
         <div class="provodka-row" id="qqs_provodka_row">
-          <span class="provodka-dt">Дт 6210</span>
+          <span class="provodka-dt">Дт 6310</span>
           <span class="provodka-kt">Кт 6410</span>
           <span class="provodka-desc" id="show_qqs_sum">— avans QQS</span>
         </div>
@@ -170,7 +170,7 @@ function avansProvodka(){
   var tolov  = document.getElementById('tolov_usuli').value;
   var dt, kt, izoh, yol;
   if (turi === 'buyurtmachidan') {
-    dt = '5110'; kt = '6210';
+    dt = '5110'; kt = '6310';
     izoh = '— buyurtmachidan avans (' + (tolov==='bank' ? 'bank' : 'kassa') + ')';
     yol  = tolov==='bank'
       ? 'Банк и касса → Поступление на расчетный счет → Оплата от покупателя'
@@ -184,7 +184,7 @@ function avansProvodka(){
       : 'Банк и касса → Касса → Расходный кассовый ордер';
     document.getElementById('qqs_provodka_row').style.display = 'none';
   } else {
-    dt = '6210'; kt = '9030';
+    dt = '6310'; kt = '9030';
     izoh = '— avans hisobdan chiqarish (qurilish xizmati ko\'rsatildi)';
     yol  = 'Продажи → Реализация (акты, накладные)';
     document.getElementById('qqs_provodka_row').style.display = 'none';

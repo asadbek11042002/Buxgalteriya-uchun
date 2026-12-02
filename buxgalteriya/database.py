@@ -346,9 +346,9 @@ class Avans(db.Model):
     xodim_id        = db.Column(db.Integer, db.ForeignKey('xodimlar.id'), nullable=True)
 
     turi            = db.Column(db.String(30), default='buyurtmachidan')
-    # buyurtmachidan = buyurtmachi avans berdi   → Дт 5110 / Кт 6210
+    # buyurtmachidan = buyurtmachi avans berdi   → Дт 5110 / Кт 6310
     # xodimga        = xodimga avans berildi     → Дт 4220 / Кт 5010/5110
-    # hisobdan_chiqarish = avans hisobdan chiq.  → Дт 6210 / Кт 9030
+    # hisobdan_chiqarish = avans hisobdan chiq.  → Дт 6310 / Кт 9030
 
     tolov_usuli     = db.Column(db.String(10), default='bank')
     # bank | kassa
@@ -360,7 +360,7 @@ class Avans(db.Model):
 
     # 1C hisob raqamlari
     dt_hisob        = db.Column(db.String(10), default='5110')
-    kt_hisob        = db.Column(db.String(10), default='6210')
+    kt_hisob        = db.Column(db.String(10), default='6310')
 
     holat           = db.Column(db.String(20), default='ochiq')
     # ochiq | yopilgan (hisobdan chiqarilgan)

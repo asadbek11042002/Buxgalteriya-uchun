@@ -556,14 +556,14 @@ def kirim_ochirish(hid):
 # chiqim — subpudrat uchun: Дт 6010 / Кт 5110
 # chiqim — soliq: Дт 6410 / Кт 5110
 # chiqim — ish haqi: Дт 6710 / Кт 5110
-# kirim  — buyurtmachidan avans: Дт 5110 / Кт 6210
+# kirim  — buyurtmachidan avans: Дт 5110 / Кт 6310
 
 BANK_HISOB = {
     'material_uchun':   ('6010', '5110'),
     'subpudrat_uchun':  ('6010', '5110'),
     'soliq':            ('6410', '5110'),
     'ish_haqi':         ('6710', '5110'),
-    'avans_kirim':      ('5110', '6210'),
+    'avans_kirim':      ('5110', '6310'),
     'shartnoma_tolovi': ('5110', '9030'),
     'boshqa_chiqim':    ('9430', '5110'),
     'boshqa_kirim':     ('5110', '9390'),
@@ -1023,7 +1023,7 @@ def ehf_ochirish(eid):
 # KASSA OPERATSIYALARI
 # ─────────────────────────────────────────
 # PKO (kirim): Дт 5010 / Кт ...
-#   buyurtmachidan naqd: Дт 5010 / Кт 6210
+#   buyurtmachidan naqd: Дт 5010 / Кт 6310
 #   boshqa kirim:        Дт 5010 / Кт 9390
 # RKO (chiqim): Дт ... / Кт 5010
 #   ish haqi naqd:       Дт 6710 / Кт 5010
@@ -1034,7 +1034,7 @@ def ehf_ochirish(eid):
 
 KASSA_HISOB = {
     # kirim (PKO)
-    'buyurtmachidan':   ('5010', '6210'),
+    'buyurtmachidan':   ('5010', '6310'),
     'boshqa_kirim':     ('5010', '9390'),
     # chiqim (RKO)
     'ish_haqi':         ('6710', '5010'),
@@ -1168,17 +1168,17 @@ def kassa_ochirish(kid):
 # ─────────────────────────────────────────
 # AVANS
 # ─────────────────────────────────────────
-# buyurtmachidan avans:    Дт 5110 / Кт 6210
-# avans QQS (12%):         Дт 6210 / Кт 6410
+# buyurtmachidan avans:    Дт 5110 / Кт 6310
+# avans QQS (12%):         Дт 6310 / Кт 6410
 # xodimga avans (bank):    Дт 4220 / Кт 5110
 # xodimga avans (kassa):   Дт 4220 / Кт 5010
-# avans hisobdan chiqarish:Дт 6210 / Кт 9030
+# avans hisobdan chiqarish:Дт 6310 / Кт 9030
 
 AVANS_HISOB = {
-    'buyurtmachidan': ('5110', '6210'),
+    'buyurtmachidan': ('5110', '6310'),
     'xodimga_bank':   ('4220', '5110'),
     'xodimga_kassa':  ('4220', '5010'),
-    'hisobdan_chiqarish': ('6210', '9030'),
+    'hisobdan_chiqarish': ('6310', '9030'),
 }
 
 @app.route('/avans')
@@ -1229,12 +1229,12 @@ def avans_yangi():
 
         # Hisob raqamlari
         if turi == 'buyurtmachidan':
-            dt_h, kt_h = '5110', '6210'
+            dt_h, kt_h = '5110', '6310'
         elif turi == 'xodimga':
             dt_h = '4220'
             kt_h = '5110' if tolov_usuli == 'bank' else '5010'
         else:
-            dt_h, kt_h = '6210', '9030'
+            dt_h, kt_h = '6310', '9030'
 
         a = Avans(
             sana           = datetime.strptime(request.form['sana'], '%Y-%m-%d').date(),
@@ -1284,12 +1284,12 @@ def avans_tahrir(aid):
         qqs_summa   = round(summa * qqs_stavka / 100 / (1 + qqs_stavka / 100), 2) if qqs_bor else 0
 
         if turi == 'buyurtmachidan':
-            dt_hv, kt_hv = '5110', '6210'
+            dt_hv, kt_hv = '5110', '6310'
         elif turi == 'xodimga':
             dt_hv = '4220'
             kt_hv = '5110' if tolov_usuli == 'bank' else '5010'
         else:
-            dt_hv, kt_hv = '6210', '9030'
+            dt_hv, kt_hv = '6310', '9030'
 
         a.sana           = datetime.strptime(request.form['sana'], '%Y-%m-%d').date()
         a.korxona_id     = int(request.form['korxona_id'])
