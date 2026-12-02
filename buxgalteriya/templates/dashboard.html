@@ -24,17 +24,17 @@
     </div>
   </div>
   <div class="stat-card orange">
-    <div class="stat-icon">📦</div>
+    <div class="stat-icon">🧾</div>
     <div class="stat-info">
-      <div class="stat-number">{{ jami_kirim }}</div>
-      <div class="stat-label">Kirim hujjatlari</div>
+      <div class="stat-number">{{ jami_ehf }}</div>
+      <div class="stat-label">EHF (chiqim)</div>
     </div>
   </div>
   <div class="stat-card purple">
-    <div class="stat-icon">🏦</div>
+    <div class="stat-icon">💳</div>
     <div class="stat-info">
-      <div class="stat-number">{{ jami_bank }}</div>
-      <div class="stat-label">Bank operatsiyalari</div>
+      <div class="stat-number">{{ jami_avans }}</div>
+      <div class="stat-label">Ochiq avanslar</div>
     </div>
   </div>
 </div>
@@ -62,9 +62,21 @@
     <span class="quick-icon">📦</span>
     <span>Kirim hujjatlari</span>
   </a>
+  <a href="{{ url_for('ehf_list') }}" class="quick-card">
+    <span class="quick-icon">🧾</span>
+    <span>EHF</span>
+  </a>
   <a href="{{ url_for('bank_list') }}" class="quick-card">
     <span class="quick-icon">🏦</span>
     <span>Bank</span>
+  </a>
+  <a href="{{ url_for('kassa_list') }}" class="quick-card">
+    <span class="quick-icon">💵</span>
+    <span>Kassa</span>
+  </a>
+  <a href="{{ url_for('avans_list') }}" class="quick-card">
+    <span class="quick-icon">💳</span>
+    <span>Avanslar</span>
   </a>
   <a href="{{ url_for('xodimlar_list') }}" class="quick-card">
     <span class="quick-icon">👷</span>

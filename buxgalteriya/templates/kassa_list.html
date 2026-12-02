@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Kassa{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>💵 Kassa operatsiyalari</h1>
+  <a href="{{ url_for('kassa_yangi') }}" class="btn btn-primary">+ Yangi operatsiya</a>
+</div>
+
+<div class="filter-bar">
+  <form method="GET" class="filter-form">
+    <input type="text" name="q" value="{{ q }}" placeholder="🔍 Raqam yoki izoh...">
+    <select name="korxona_id">
+      <option value="">Barcha korxonalar</option>
+      {% for k in korxonalar %}
+      <option value="{{ k.id }}" {% if korxona_id|string==k.id|string %}selected{% endif %}>{{ k.nomi }}</option>
+      {% endfor %}
+    </select>
+    <select name="turi">
+      <option value="">Barcha</option>
+      <option value="kirim"  {% if turi=='kirim' %}selected{% endif %}>📥 PKO (Kirim)</option>
+      <option value="chiqim" {% if turi=='chiqim' %}selected{% endif %}>📤 RKO (Chiqim)</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Qidirish</button>
+    <a href="{{ url_for('kassa_list') }}" class="btn">Tozalash</a>
+  </form>
+</div>
+
+{% if operatsiyalar %}
+<div class="summary-bar">
+  <div class="summary-item"><span class="summary-label">Jami:</span><span class="summary-value">{{ operatsiyalar|length }} ta</span></div>
+  <div class="summary-item"><span class="summary-label">📥 PKO kirim:</span><span class="summary-value green">{{ "{:,.0f}".format(jami_kirim) }} so'm</span></div>
+  <div class="summary-item"><span class="summary-label">📤 RKO chiqim:</span><span class="summary-value" style="color:#ef4444">{{ "{:,.0f}".format(jami_chiqim) }} so'm</span></div>
+  <div class="summary-item"><span class="summary-label">Kassa saldosi:</span>
+    <span class="summary-value {% if saldo >= 0 %}blue{% endif %}">{{ "{:,.0f}".format(saldo) }} so'm</span>
+  </div>
+</div>
+
+<table class="table">
+  <thead>
+    <tr><th>№ (PKO/RKO)</th><th>Sana</th><th>Korxona</th><th>Kim</th><th>Maqsad</th><th>Tur</th><th>Summa</th><th>Provodka</th><th>Amallar</th></tr>
+  </thead>
+  <tbody>
+    {% for o in operatsiyalar %}
+    <tr>
+      <td><strong>{{ o.raqam or '—' }}</strong></td>
+      <td>{{ o.sana }}</td>
+      <td><small>{{ o.korxona.nomi }}</small></td>
+      <td><small>
+        {% if o.xodim %}👷 {{ o.xodim.fio }}
+        {% elif o.kontragent %}🏭 {{ o.kontragent.nomi }}
+        {% else %}—{% endif %}
+      </small></td>
+      <td><small>
+        {% if o.maqsad=='ish_haqi' %}👷 Ish haqi (naqd)
+        {% elif o.maqsad=='material_uchun' %}📦 Material
+        {% elif o.maqsad=='xizmat_uchun' %}🔧 Xizmat
+        {% elif o.maqsad=='avans_xodim' %}💳 Xodimga avans
+        {% elif o.maqsad=='soliq' %}🏛️ Soliq
+        {% elif o.maqsad=='buyurtmachidan' %}⬇️ Buyurtmachidan
+        {% elif o.maqsad=='boshqa_kirim' %}📥 Boshqa kirim
+        {% else %}📄 Boshqa chiqim{% endif %}
+      </small></td>
+      <td>{% if o.turi=='kirim' %}<span class="badge green">📥 PKO</span>
+          {% else %}<span class="badge red">📤 RKO</span>{% endif %}</td>
+      <td><strong>{{ "{:,.0f}".format(o.summa) }}</strong></td>
+      <td>
+        <span class="provodka-mini">
+          <span class="provodka-dt">Дт {{ o.dt_hisob }}</span>
+          <span class="provodka-kt">Кт {{ o.kt_hisob }}</span>
+        </span>
+      </td>
+      <td>
+        <a href="{{ url_for('kassa_tahrir', kid=o.id) }}" class="btn btn-sm">✏️</a>
+        <a href="{{ url_for('kassa_ochirish', kid=o.id) }}" class="btn btn-sm btn-danger"
+           onclick="return confirm('O\'chirmoqchimisiz?')">🗑️</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<div class="detail-card provodka-card" style="margin-top:16px">
+  <div class="detail-card-title">🖥️ Kassa provodkalari</div>
+  <div class="provodka-box">
+    <div class="provodka-row"><span class="provodka-dt">Дт 5010</span><span class="provodka-kt">Кт 6210</span><span class="provodka-desc">— PKO: buyurtmachidan naqd avans</span></div>
+    <div class="provodka-row"><span class="provodka-dt">Дт 6710</span><span class="provodka-kt">Кт 5010</span><span class="provodka-desc">— RKO: ish haqi naqd berish</span></div>
+    <div class="provodka-row"><span class="provodka-dt">Дт 4220</span><span class="provodka-kt">Кт 5010</span><span class="provodka-desc">— RKO: xodimga naqd avans</span></div>
+    <div class="provodka-row"><span class="provodka-dt">Дт 6010</span><span class="provodka-kt">Кт 5010</span><span class="provodka-desc">— RKO: material/xizmat uchun naqd to'lov</span></div>
+    <div class="provodka-note"><strong>1C:</strong> Банк и касса → Касса → Приходный кассовый ордер (PKO) / Расходный кассовый ордер (RKO)</div>
+  </div>
+</div>
+
+{% else %}
+<div class="empty-state">
+  <div style="font-size:48px">💵</div>
+  <p>Hali kassa operatsiyasi qo'shilmagan.</p>
+  <a href="{{ url_for('kassa_yangi') }}" class="btn btn-primary">+ Yangi operatsiya</a>
+</div>
+{% endif %}
+{% endblock %}

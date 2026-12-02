@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>💳 {{ title }}</h1>
+  <a href="{{ url_for('avans_list') }}" class="btn">← Orqaga</a>
+</div>
+
+<div class="form-card">
+  <form method="POST">
+
+    <div class="form-section">
+      <div class="form-section-title">📄 Avans ma'lumotlari</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Korxona *</label>
+          <select name="korxona_id" required>
+            <option value="">— Tanlang —</option>
+            {% for k in korxonalar %}
+            <option value="{{ k.id }}" {% if a and a.korxona_id==k.id %}selected{% endif %}>{{ k.nomi }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Sana *</label>
+          <input type="date" name="sana" value="{{ a.sana if a else today }}" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Avans turi *</label>
+          <select name="turi" id="avans_turi" onchange="avansProvodka()" required>
+            <option value="buyurtmachidan" {% if not a or a.turi=='buyurtmachidan' %}selected{% endif %}>⬇️ Buyurtmachidan avans olindi</option>
+            <option value="xodimga"        {% if a and a.turi=='xodimga' %}selected{% endif %}>👷 Xodimga avans berildi</option>
+            <option value="hisobdan_chiqarish" {% if a and a.turi=='hisobdan_chiqarish' %}selected{% endif %}>✅ Avansni hisobdan chiqarish</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>To'lov usuli</label>
+          <select name="tolov_usuli" id="tolov_usuli" onchange="avansProvodka()">
+            <option value="bank"  {% if not a or a.tolov_usuli=='bank' %}selected{% endif %}>🏦 Bank (perechisleniya)</option>
+            <option value="kassa" {% if a and a.tolov_usuli=='kassa' %}selected{% endif %}>💵 Kassa (naqd)</option>
+          </select>
+        </div>
+      </div>
+      {% if a %}
+      <div class="form-group">
+        <label>Holat</label>
+        <select name="holat">
+          <option value="ochiq"    {% if a.holat=='ochiq' %}selected{% endif %}>🟡 Ochiq</option>
+          <option value="yopilgan" {% if a.holat=='yopilgan' %}selected{% endif %}>✅ Yopilgan</option>
+        </select>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">🏢 Kim bilan</div>
+      <div class="form-row">
+        <div class="form-group" id="buyurtmachi_blok">
+          <label>Buyurtmachi</label>
+          <select name="buyurtmachi_id">
+            <option value="">— Tanlang —</option>
+            {% for b in buyurtmachilar %}
+            <option value="{{ b.id }}" {% if a and a.buyurtmachi_id==b.id %}selected{% endif %}>{{ b.nomi }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" id="xodim_blok">
+          <label>Xodim</label>
+          <select name="xodim_id">
+            <option value="">— Tanlang —</option>
+            {% for x in xodimlar %}
+            <option value="{{ x.id }}" {% if a and a.xodim_id==x.id %}selected{% endif %}>{{ x.fio }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Shartnoma (ixtiyoriy)</label>
+        <select name="shartnoma_id">
+          <option value="">— Tanlang —</option>
+          {% for s in shartnomalar %}
+          <option value="{{ s.id }}" {% if a and a.shartnoma_id==s.id %}selected{% endif %}>
+            {{ s.raqam }} — {{ s.obyekt_nomi or s.korxona.nomi }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">💰 Summa</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Summa (so'm) *</label>
+          <input type="number" name="summa" id="avans_summa"
+                 value="{{ a.summa if a else '' }}"
+                 placeholder="0" step="0.01" min="0" required oninput="hisoblash()">
+        </div>
+        <div class="form-group">
+          <label>QQS stavkasi</label>
+          <select name="qqs_stavka" id="qqs_stavka" onchange="hisoblash()">
+            <option value="12" {% if not a or a.qqs_stavka==12 %}selected{% endif %}>12%</option>
+            <option value="0"  {% if a and a.qqs_stavka==0 %}selected{% endif %}>0%</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>
+          <input type="checkbox" name="qqs_bor" id="qqs_bor"
+                 {% if not a or a.qqs_bor %}checked{% endif %} onchange="hisoblash()">
+          &nbsp;Avansdan QQS hisoblash (12% / 112)
+        </label>
+      </div>
+
+      <div class="calc-box">
+        <div class="calc-row"><span>Avans summasi:</span><strong id="show_avans">0 so'm</strong></div>
+        <div class="calc-row"><span>Avans QQS (12% / 112):</span><strong id="show_avans_qqs" style="color:#f97316">0 so'm</strong></div>
+      </div>
+
+      <!-- Provodka ko'rsatmasi -->
+      <div class="provodka-box" style="margin-top:12px">
+        <div class="provodka-row">
+          <span class="provodka-dt" id="show_avans_dt">Дт 5110</span>
+          <span class="provodka-kt" id="show_avans_kt">Кт 6210</span>
+          <span id="show_avans_izoh" class="provodka-desc">— buyurtmachidan avans (bank)</span>
+        </div>
+        <div class="provodka-row" id="qqs_provodka_row">
+          <span class="provodka-dt">Дт 6210</span>
+          <span class="provodka-kt">Кт 6410</span>
+          <span class="provodka-desc" id="show_qqs_sum">— avans QQS</span>
+        </div>
+        <div class="provodka-note" id="onec_avans_yol">
+          <strong>1C:</strong> Банк и касса → Поступление на расчетный счет → Оплата от покупателя
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">📝 Izoh</div>
+      <div class="form-group">
+        <textarea name="izoh" rows="2" placeholder="Shartnoma №, obyekt nomi...">{{ a.izoh if a else '' }}</textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{{ url_for('avans_list') }}" class="btn">Bekor qilish</a>
+      <button type="submit" class="btn btn-primary">{% if a %}✅ Saqlash{% else %}+ Qo'shish{% endif %}</button>
+    </div>
+  </form>
+</div>
+
+<script>
+function fmt(n){ return new Intl.NumberFormat('uz-UZ').format(Math.round(n)) + ' so\'m'; }
+
+function hisoblash(){
+  var summa  = parseFloat(document.getElementById('avans_summa').value) || 0;
+  var stavka = parseFloat(document.getElementById('qqs_stavka').value) || 12;
+  var qqsBor = document.getElementById('qqs_bor').checked;
+  var qqs    = qqsBor ? Math.round(summa * stavka / 100 / (1 + stavka / 100)) : 0;
+  document.getElementById('show_avans').textContent     = fmt(summa);
+  document.getElementById('show_avans_qqs').textContent = fmt(qqs);
+  document.getElementById('show_qqs_sum').textContent   = '— avans QQS: ' + fmt(qqs);
+  document.getElementById('qqs_provodka_row').style.display = qqsBor ? 'flex' : 'none';
+}
+
+function avansProvodka(){
+  var turi   = document.getElementById('avans_turi').value;
+  var tolov  = document.getElementById('tolov_usuli').value;
+  var dt, kt, izoh, yol;
+  if (turi === 'buyurtmachidan') {
+    dt = '5110'; kt = '6210';
+    izoh = '— buyurtmachidan avans (' + (tolov==='bank' ? 'bank' : 'kassa') + ')';
+    yol  = tolov==='bank'
+      ? 'Банк и касса → Поступление на расчетный счет → Оплата от покупателя'
+      : 'Банк и касса → Касса → Приходный кассовый ордер';
+    document.getElementById('qqs_provodka_row').style.display = 'flex';
+  } else if (turi === 'xodimga') {
+    dt = '4220'; kt = tolov==='bank' ? '5110' : '5010';
+    izoh = '— xodimga avans (' + (tolov==='bank' ? 'bank' : 'kassa') + ')';
+    yol  = tolov==='bank'
+      ? 'Банк и касса → Списание с расчетного счета → Выдача подотчетному лицу'
+      : 'Банк и касса → Касса → Расходный кассовый ордер';
+    document.getElementById('qqs_provodka_row').style.display = 'none';
+  } else {
+    dt = '6210'; kt = '9010';
+    izoh = '— avans hisobdan chiqarish (xizmat ko\'rsatildi)';
+    yol  = 'Продажи → Реализация (акты, накладные)';
+    document.getElementById('qqs_provodka_row').style.display = 'none';
+  }
+  document.getElementById('show_avans_dt').textContent  = 'Дт ' + dt;
+  document.getElementById('show_avans_kt').textContent  = 'Кт ' + kt;
+  document.getElementById('show_avans_izoh').textContent= izoh;
+  document.getElementById('onec_avans_yol').innerHTML   = '<strong>1C:</strong> ' + yol;
+}
+
+window.onload = function(){
+  avansProvodka();
+  {% if a %}
+  document.getElementById('show_avans').textContent     = '{{ "{:,.0f}".format(a.summa) }} so\'m';
+  document.getElementById('show_avans_qqs').textContent = '{{ "{:,.0f}".format(a.qqs_summa) }} so\'m';
+  {% else %}
+  hisoblash();
+  {% endif %}
+};
+</script>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}EHF — Elektron hisob-fakturalar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>🧾 EHF — Elektron hisob-fakturalar</h1>
+  <a href="{{ url_for('ehf_yangi') }}" class="btn btn-primary">+ Yangi EHF</a>
+</div>
+
+<div class="filter-bar">
+  <form method="GET" class="filter-form">
+    <input type="text" name="q" value="{{ q }}" placeholder="🔍 Raqam yoki xizmat nomi...">
+    <select name="korxona_id">
+      <option value="">Barcha korxonalar</option>
+      {% for k in korxonalar %}
+      <option value="{{ k.id }}" {% if korxona_id|string==k.id|string %}selected{% endif %}>{{ k.nomi }}</option>
+      {% endfor %}
+    </select>
+    <select name="turi">
+      <option value="">Barcha turlar</option>
+      <option value="chiqim" {% if turi=='chiqim' %}selected{% endif %}>⬆️ Chiqim (biz yozamiz)</option>
+      <option value="kirim"  {% if turi=='kirim'  %}selected{% endif %}>⬇️ Kirim (bizga keldi)</option>
+    </select>
+    <select name="holat">
+      <option value="">Barcha holatlar</option>
+      <option value="yuborildi"     {% if holat=='yuborildi' %}selected{% endif %}>📤 Yuborildi</option>
+      <option value="qabul_qilindi" {% if holat=='qabul_qilindi' %}selected{% endif %}>✅ Qabul qilindi</option>
+      <option value="rad_etildi"    {% if holat=='rad_etildi' %}selected{% endif %}>❌ Rad etildi</option>
+      <option value="keldi"         {% if holat=='keldi' %}selected{% endif %}>📥 Keldi</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Qidirish</button>
+    <a href="{{ url_for('ehf_list') }}" class="btn">Tozalash</a>
+  </form>
+</div>
+
+{% if ehflar %}
+<div class="summary-bar">
+  <div class="summary-item"><span class="summary-label">Jami:</span><span class="summary-value">{{ ehflar|length }} ta</span></div>
+  <div class="summary-item"><span class="summary-label">Summa (QQSsiz):</span><span class="summary-value">{{ "{:,.0f}".format(jami_bqqs) }} so'm</span></div>
+  <div class="summary-item"><span class="summary-label">QQS:</span><span class="summary-value green">{{ "{:,.0f}".format(jami_qqs) }} so'm</span></div>
+  <div class="summary-item"><span class="summary-label">Jami (QQS bilan):</span><span class="summary-value blue">{{ "{:,.0f}".format(jami) }} so'm</span></div>
+</div>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>№ EHF</th><th>Sana</th><th>Korxona</th><th>Buyurtmachi</th>
+      <th>Xizmat/Tovar</th><th>Miqdor</th><th>Narx</th>
+      <th>Summa (QQSsiz)</th><th>QQS</th><th>Jami</th>
+      <th>Tur</th><th>Holat</th><th>Amallar</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for e in ehflar %}
+    <tr>
+      <td><strong>{{ e.raqam }}</strong></td>
+      <td>{{ e.sana }}</td>
+      <td><small>{{ e.korxona.nomi }}</small></td>
+      <td><small>{{ e.buyurtmachi.nomi if e.buyurtmachi else '—' }}</small></td>
+      <td>{{ e.xizmat_nomi or '—' }}</td>
+      <td>{{ e.miqdor }} {{ e.birlik }}</td>
+      <td>{{ "{:,.0f}".format(e.narx) }}</td>
+      <td>{{ "{:,.0f}".format(e.summa_bez_qqs) }}</td>
+      <td>{% if e.qqs_bor %}<span class="badge green">{{ "{:,.0f}".format(e.qqs_summa) }}</span>
+          {% else %}<span class="badge">Bez NDS</span>{% endif %}</td>
+      <td><strong>{{ "{:,.0f}".format(e.jami_summa) }}</strong></td>
+      <td>{% if e.turi=='chiqim' %}<span class="badge blue">⬆️ Chiqim</span>
+          {% else %}<span class="badge green">⬇️ Kirim</span>{% endif %}</td>
+      <td>
+        {% if e.holat=='yuborildi' %}<span class="badge" style="background:#fef3c7;color:#d97706">📤 Yuborildi</span>
+        {% elif e.holat=='qabul_qilindi' %}<span class="badge green">✅ Qabul</span>
+        {% elif e.holat=='rad_etildi' %}<span class="badge red">❌ Rad</span>
+        {% elif e.holat=='keldi' %}<span class="badge" style="background:#ede9fe;color:#7c3aed">📥 Keldi</span>
+        {% endif %}
+      </td>
+      <td style="white-space:nowrap">
+        <a href="{{ url_for('ehf_tahrir', eid=e.id) }}" class="btn btn-sm">✏️</a>
+        {% if e.holat == 'yuborildi' %}
+        <a href="{{ url_for('ehf_holat', eid=e.id, holat='qabul_qilindi') }}" class="btn btn-sm" style="background:#dcfce7;border-color:#22c55e" title="Qabul qilindi">✅</a>
+        {% endif %}
+        <a href="{{ url_for('ehf_ochirish', eid=e.id) }}" class="btn btn-sm btn-danger"
+           onclick="return confirm('O\'chirmoqchimisiz?')">🗑️</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<!-- 1C ko'rsatma -->
+<div class="detail-card provodka-card" style="margin-top:16px">
+  <div class="detail-card-title">🖥️ 1C — EHF provodkalari</div>
+  <div class="provodka-box">
+    <div class="provodka-row">
+      <span class="provodka-dt">Дт 4010</span><span class="provodka-kt">Кт 9010</span>
+      <span class="provodka-desc">— EHF chiqim (xizmat ko'rsatildi, daromad)</span>
+    </div>
+    <div class="provodka-row">
+      <span class="provodka-dt">Дт 9010</span><span class="provodka-kt">Кт 6410</span>
+      <span class="provodka-desc">— QQS hisoblash (chiqim EHF bo'yicha)</span>
+    </div>
+    <div class="provodka-row">
+      <span class="provodka-dt">Дт 2010</span><span class="provodka-kt">Кт 6010</span>
+      <span class="provodka-desc">— EHF kirim (xarid, xizmat olindi)</span>
+    </div>
+    <div class="provodka-row">
+      <span class="provodka-dt">Дт 4410</span><span class="provodka-kt">Кт 6010</span>
+      <span class="provodka-desc">— QQS kirim (xarid EHF bo'yicha)</span>
+    </div>
+    <div class="provodka-note">
+      <strong>1C:</strong> Покупки → Поступление (акты, накладные) → Счет-фактура полученный<br>
+      Продажи → Реализация (акты, накладные) → Счет-фактура выданный
+    </div>
+  </div>
+</div>
+
+{% else %}
+<div class="empty-state">
+  <div style="font-size:48px">🧾</div>
+  <p>Hali EHF qo'shilmagan.</p>
+  <a href="{{ url_for('ehf_yangi') }}" class="btn btn-primary">+ Yangi EHF</a>
+</div>
+{% endif %}
+{% endblock %}

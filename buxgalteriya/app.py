@@ -1,7 +1,7 @@
 from flask import Flask, render_template, redirect, url_for, request, flash, session, Response
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
-from database import db, User, Korxona, Buyurtmachi, Shartnoma, Kontragent, KirimHujjat, BankOperatsiya, Xodim, IshHaqqi
+from database import db, User, Korxona, Buyurtmachi, Shartnoma, Kontragent, KirimHujjat, BankOperatsiya, Xodim, IshHaqqi, EHF, KassaOperatsiya, Avans
 from datetime import date, datetime
 import os, io
 
@@ -75,6 +75,8 @@ def dashboard():
     jami_shartnoma  = Shartnoma.query.filter_by(holat='faol').count()
     jami_kirim      = KirimHujjat.query.count()
     jami_bank       = BankOperatsiya.query.count()
+    jami_ehf        = EHF.query.filter_by(turi='chiqim').count()
+    jami_avans      = Avans.query.filter_by(holat='ochiq').count()
     oxirgi_shartnomalar = Shartnoma.query.order_by(Shartnoma.yaratildi.desc()).limit(5).all()
     oxirgi_kirim    = KirimHujjat.query.order_by(KirimHujjat.yaratildi.desc()).limit(5).all()
     korxonalar      = Korxona.query.filter_by(faol=True).order_by(Korxona.nomi).all()
@@ -83,6 +85,8 @@ def dashboard():
                            jami_shartnoma=jami_shartnoma,
                            jami_kirim=jami_kirim,
                            jami_bank=jami_bank,
+                           jami_ehf=jami_ehf,
+                           jami_avans=jami_avans,
                            korxonalar=korxonalar,
                            oxirgi_shartnomalar=oxirgi_shartnomalar,
                            oxirgi_kirim=oxirgi_kirim)
@@ -861,6 +865,474 @@ def api_xodim_maosh(xid):
     from flask import jsonify
     x = Xodim.query.get_or_404(xid)
     return jsonify({'maosh': x.ish_haqqi, 'fio': x.fio})
+
+# ─────────────────────────────────────────
+# EHF (Электрон ҳисоб-фактура)
+# ─────────────────────────────────────────
+# Chiqim EHF (biz yozamiz):  Дт 4010 / Кт 9010  — daromad
+# Kirim EHF  (bizga keladi): Дт 2010 / Кт 6010  — xarajat
+# QQS chiqim EHF:            Дт 9010 / Кт 6410
+# QQS kirim EHF:             Дт 4410 / Кт 6010
+
+@app.route('/ehf')
+@login_required
+def ehf_list():
+    korxona_id = request.args.get('korxona_id', '')
+    turi       = request.args.get('turi', '')
+    holat      = request.args.get('holat', '')
+    q          = request.args.get('q', '')
+
+    query = EHF.query
+    if korxona_id:
+        query = query.filter_by(korxona_id=int(korxona_id))
+    if turi:
+        query = query.filter_by(turi=turi)
+    if holat:
+        query = query.filter_by(holat=holat)
+    if q:
+        query = query.filter(
+            (EHF.raqam.ilike(f'%{q}%')) |
+            (EHF.xizmat_nomi.ilike(f'%{q}%'))
+        )
+
+    ehflar     = query.order_by(EHF.sana.desc()).all()
+    korxonalar = Korxona.query.filter_by(faol=True).order_by(Korxona.nomi).all()
+
+    jami       = sum(e.jami_summa    for e in ehflar)
+    jami_qqs   = sum(e.qqs_summa     for e in ehflar)
+    jami_bqqs  = sum(e.summa_bez_qqs for e in ehflar)
+
+    return render_template('ehf_list.html',
+                           ehflar=ehflar, korxonalar=korxonalar,
+                           jami=jami, jami_qqs=jami_qqs, jami_bqqs=jami_bqqs,
+                           korxona_id=korxona_id, turi=turi, holat=holat, q=q)
+
+@app.route('/ehf/yangi', methods=['GET', 'POST'])
+@login_required
+def ehf_yangi():
+    korxonalar    = Korxona.query.filter_by(faol=True).order_by(Korxona.nomi).all()
+    buyurtmachilar= Buyurtmachi.query.filter_by(faol=True).order_by(Buyurtmachi.nomi).all()
+    shartnomalar  = Shartnoma.query.filter_by(holat='faol').order_by(Shartnoma.raqam).all()
+
+    if request.method == 'POST':
+        qqs_bor       = request.form.get('qqs_bor') == 'on'
+        miqdor        = float(request.form.get('miqdor', 1) or 1)
+        narx          = float(request.form.get('narx', 0) or 0)
+        summa_bez_qqs = round(miqdor * narx, 2)
+        qqs_stavka    = float(request.form.get('qqs_stavka', 12) or 12)
+        qqs_summa     = round(summa_bez_qqs * qqs_stavka / 100, 2) if qqs_bor else 0
+        jami_summa    = round(summa_bez_qqs + qqs_summa, 2)
+
+        e = EHF(
+            raqam          = request.form['raqam'],
+            sana           = datetime.strptime(request.form['sana'], '%Y-%m-%d').date(),
+            korxona_id     = int(request.form['korxona_id']),
+            buyurtmachi_id = int(request.form['buyurtmachi_id']) if request.form.get('buyurtmachi_id') else None,
+            shartnoma_id   = int(request.form['shartnoma_id']) if request.form.get('shartnoma_id') else None,
+            turi           = request.form.get('turi', 'chiqim'),
+            xizmat_nomi    = request.form.get('xizmat_nomi'),
+            birlik         = request.form.get('birlik', 'dona'),
+            miqdor         = miqdor,
+            narx           = narx,
+            summa_bez_qqs  = summa_bez_qqs,
+            qqs_stavka     = qqs_stavka,
+            qqs_summa      = qqs_summa,
+            jami_summa     = jami_summa,
+            qqs_bor        = qqs_bor,
+            holat          = 'yuborildi' if request.form.get('turi','chiqim') == 'chiqim' else 'keldi',
+            izoh           = request.form.get('izoh'),
+        )
+        db.session.add(e)
+        db.session.commit()
+        flash(f'✅ EHF №{e.raqam} qo\'shildi!', 'success')
+        return redirect(url_for('ehf_list'))
+
+    return render_template('ehf_form.html',
+                           e=None, korxonalar=korxonalar,
+                           buyurtmachilar=buyurtmachilar,
+                           shartnomalar=shartnomalar,
+                           title='Yangi EHF',
+                           today=date.today().isoformat())
+
+@app.route('/ehf/<int:eid>/tahrir', methods=['GET', 'POST'])
+@login_required
+def ehf_tahrir(eid):
+    e             = EHF.query.get_or_404(eid)
+    korxonalar    = Korxona.query.filter_by(faol=True).order_by(Korxona.nomi).all()
+    buyurtmachilar= Buyurtmachi.query.filter_by(faol=True).order_by(Buyurtmachi.nomi).all()
+    shartnomalar  = Shartnoma.query.filter_by(holat='faol').order_by(Shartnoma.raqam).all()
+
+    if request.method == 'POST':
+        qqs_bor       = request.form.get('qqs_bor') == 'on'
+        miqdor        = float(request.form.get('miqdor', 1) or 1)
+        narx          = float(request.form.get('narx', 0) or 0)
+        summa_bez_qqs = round(miqdor * narx, 2)
+        qqs_stavka    = float(request.form.get('qqs_stavka', 12) or 12)
+        qqs_summa     = round(summa_bez_qqs * qqs_stavka / 100, 2) if qqs_bor else 0
+
+        e.raqam          = request.form['raqam']
+        e.sana           = datetime.strptime(request.form['sana'], '%Y-%m-%d').date()
+        e.korxona_id     = int(request.form['korxona_id'])
+        e.buyurtmachi_id = int(request.form['buyurtmachi_id']) if request.form.get('buyurtmachi_id') else None
+        e.shartnoma_id   = int(request.form['shartnoma_id']) if request.form.get('shartnoma_id') else None
+        e.turi           = request.form.get('turi', 'chiqim')
+        e.xizmat_nomi    = request.form.get('xizmat_nomi')
+        e.birlik         = request.form.get('birlik', 'dona')
+        e.miqdor         = miqdor
+        e.narx           = narx
+        e.summa_bez_qqs  = summa_bez_qqs
+        e.qqs_stavka     = qqs_stavka
+        e.qqs_summa      = qqs_summa
+        e.jami_summa     = round(summa_bez_qqs + qqs_summa, 2)
+        e.qqs_bor        = qqs_bor
+        e.holat          = request.form.get('holat', e.holat)
+        e.izoh           = request.form.get('izoh')
+        db.session.commit()
+        flash('✅ EHF yangilandi!', 'success')
+        return redirect(url_for('ehf_list'))
+
+    return render_template('ehf_form.html',
+                           e=e, korxonalar=korxonalar,
+                           buyurtmachilar=buyurtmachilar,
+                           shartnomalar=shartnomalar,
+                           title='EHF tahrirlash',
+                           today=date.today().isoformat())
+
+@app.route('/ehf/<int:eid>/holat/<holat>')
+@login_required
+def ehf_holat(eid, holat):
+    e = EHF.query.get_or_404(eid)
+    if holat in ['yuborildi', 'qabul_qilindi', 'rad_etildi', 'keldi']:
+        e.holat = holat
+        db.session.commit()
+        flash('✅ EHF holati yangilandi', 'success')
+    return redirect(url_for('ehf_list'))
+
+@app.route('/ehf/<int:eid>/ochirish')
+@login_required
+def ehf_ochirish(eid):
+    e = EHF.query.get_or_404(eid)
+    db.session.delete(e)
+    db.session.commit()
+    flash('🗑️ EHF o\'chirildi', 'warning')
+    return redirect(url_for('ehf_list'))
+
+# ─────────────────────────────────────────
+# KASSA OPERATSIYALARI
+# ─────────────────────────────────────────
+# PKO (kirim): Дт 5010 / Кт ...
+#   buyurtmachidan naqd: Дт 5010 / Кт 6210
+#   boshqa kirim:        Дт 5010 / Кт 9390
+# RKO (chiqim): Дт ... / Кт 5010
+#   ish haqi naqd:       Дт 6710 / Кт 5010
+#   material uchun:      Дт 6010 / Кт 5010
+#   xodimga avans:       Дт 4220 / Кт 5010
+#   soliq:               Дт 6410 / Кт 5010
+#   boshqa xarajat:      Дт 9430 / Кт 5010
+
+KASSA_HISOB = {
+    # kirim (PKO)
+    'buyurtmachidan':   ('5010', '6210'),
+    'boshqa_kirim':     ('5010', '9390'),
+    # chiqim (RKO)
+    'ish_haqi':         ('6710', '5010'),
+    'material_uchun':   ('6010', '5010'),
+    'xizmat_uchun':     ('6010', '5010'),
+    'avans_xodim':      ('4220', '5010'),
+    'soliq':            ('6410', '5010'),
+    'boshqa_chiqim':    ('9430', '5010'),
+}
+
+KASSA_KIRIM_MAQSADLAR = ['buyurtmachidan', 'boshqa_kirim']
+
+@app.route('/kassa')
+@login_required
+def kassa_list():
+    korxona_id = request.args.get('korxona_id', '')
+    turi       = request.args.get('turi', '')
+    q          = request.args.get('q', '')
+
+    query = KassaOperatsiya.query
+    if korxona_id:
+        query = query.filter_by(korxona_id=int(korxona_id))
+    if turi:
+        query = query.filter_by(turi=turi)
+    if q:
+        query = query.filter(
+            (KassaOperatsiya.raqam.ilike(f'%{q}%')) |
+            (KassaOperatsiya.izoh.ilike(f'%{q}%'))
+        )
+
+    operatsiyalar = query.order_by(KassaOperatsiya.sana.desc()).all()
+    korxonalar    = Korxona.query.filter_by(faol=True).order_by(Korxona.nomi).all()
+
+    jami_kirim  = sum(o.summa for o in operatsiyalar if o.turi == 'kirim')
+    jami_chiqim = sum(o.summa for o in operatsiyalar if o.turi == 'chiqim')
+    saldo       = jami_kirim - jami_chiqim
+
+    return render_template('kassa_list.html',
+                           operatsiyalar=operatsiyalar,
+                           korxonalar=korxonalar,
+                           jami_kirim=jami_kirim,
+                           jami_chiqim=jami_chiqim,
+                           saldo=saldo,
+                           korxona_id=korxona_id, turi=turi, q=q)
+
+@app.route('/kassa/yangi', methods=['GET', 'POST'])
+@login_required
+def kassa_yangi():
+    korxonalar    = Korxona.query.filter_by(faol=True).order_by(Korxona.nomi).all()
+    xodimlar      = Xodim.query.filter_by(faol=True).order_by(Xodim.fio).all()
+    kontragentlar = Kontragent.query.filter_by(faol=True).order_by(Kontragent.nomi).all()
+
+    if request.method == 'POST':
+        maqsad        = request.form.get('maqsad', 'boshqa_chiqim')
+        turi          = 'kirim' if maqsad in KASSA_KIRIM_MAQSADLAR else 'chiqim'
+        dt_h, kt_h    = KASSA_HISOB.get(maqsad, ('9430', '5010'))
+        xodim_id      = request.form.get('xodim_id') or None
+        kontragent_id = request.form.get('kontragent_id') or None
+
+        k = KassaOperatsiya(
+            raqam         = request.form.get('raqam', ''),
+            sana          = datetime.strptime(request.form['sana'], '%Y-%m-%d').date(),
+            korxona_id    = int(request.form['korxona_id']),
+            xodim_id      = int(xodim_id)      if xodim_id      else None,
+            kontragent_id = int(kontragent_id) if kontragent_id else None,
+            turi          = turi,
+            maqsad        = maqsad,
+            summa         = float(request.form.get('summa', 0) or 0),
+            dt_hisob      = dt_h,
+            kt_hisob      = kt_h,
+            izoh          = request.form.get('izoh'),
+        )
+        db.session.add(k)
+        db.session.commit()
+        flash('✅ Kassa operatsiyasi qo\'shildi!', 'success')
+        return redirect(url_for('kassa_list'))
+
+    return render_template('kassa_form.html',
+                           op=None, korxonalar=korxonalar,
+                           xodimlar=xodimlar,
+                           kontragentlar=kontragentlar,
+                           title='Yangi kassa operatsiyasi',
+                           today=date.today().isoformat())
+
+@app.route('/kassa/<int:kid>/tahrir', methods=['GET', 'POST'])
+@login_required
+def kassa_tahrir(kid):
+    op            = KassaOperatsiya.query.get_or_404(kid)
+    korxonalar    = Korxona.query.filter_by(faol=True).order_by(Korxona.nomi).all()
+    xodimlar      = Xodim.query.filter_by(faol=True).order_by(Xodim.fio).all()
+    kontragentlar = Kontragent.query.filter_by(faol=True).order_by(Kontragent.nomi).all()
+
+    if request.method == 'POST':
+        maqsad        = request.form.get('maqsad', 'boshqa_chiqim')
+        turi          = 'kirim' if maqsad in KASSA_KIRIM_MAQSADLAR else 'chiqim'
+        dt_hv, kt_hv  = KASSA_HISOB.get(maqsad, ('9430', '5010'))
+        xodim_id      = request.form.get('xodim_id') or None
+        kontragent_id = request.form.get('kontragent_id') or None
+
+        op.raqam         = request.form.get('raqam', '')
+        op.sana          = datetime.strptime(request.form['sana'], '%Y-%m-%d').date()
+        op.korxona_id    = int(request.form['korxona_id'])
+        op.xodim_id      = int(xodim_id)      if xodim_id      else None
+        op.kontragent_id = int(kontragent_id) if kontragent_id else None
+        op.turi          = turi
+        op.maqsad        = maqsad
+        op.summa         = float(request.form.get('summa', 0) or 0)
+        op.dt_hisob      = dt_hv
+        op.kt_hisob      = kt_hv
+        op.izoh          = request.form.get('izoh')
+        db.session.commit()
+        flash('✅ Operatsiya yangilandi!', 'success')
+        return redirect(url_for('kassa_list'))
+
+    return render_template('kassa_form.html',
+                           op=op, korxonalar=korxonalar,
+                           xodimlar=xodimlar,
+                           kontragentlar=kontragentlar,
+                           title='Operatsiyani tahrirlash',
+                           today=date.today().isoformat())
+
+@app.route('/kassa/<int:kid>/ochirish')
+@login_required
+def kassa_ochirish(kid):
+    op = KassaOperatsiya.query.get_or_404(kid)
+    db.session.delete(op)
+    db.session.commit()
+    flash('🗑️ O\'chirildi', 'warning')
+    return redirect(url_for('kassa_list'))
+
+# ─────────────────────────────────────────
+# AVANS
+# ─────────────────────────────────────────
+# buyurtmachidan avans:    Дт 5110 / Кт 6210
+# avans QQS (12%):         Дт 6210 / Кт 6410
+# xodimga avans (bank):    Дт 4220 / Кт 5110
+# xodimga avans (kassa):   Дт 4220 / Кт 5010
+# avans hisobdan chiqarish:Дт 6210 / Кт 9010
+
+AVANS_HISOB = {
+    'buyurtmachidan': ('5110', '6210'),
+    'xodimga_bank':   ('4220', '5110'),
+    'xodimga_kassa':  ('4220', '5010'),
+    'hisobdan_chiqarish': ('6210', '9010'),
+}
+
+@app.route('/avans')
+@login_required
+def avans_list():
+    korxona_id = request.args.get('korxona_id', '')
+    holat      = request.args.get('holat', '')
+    turi       = request.args.get('turi', '')
+
+    query = Avans.query
+    if korxona_id:
+        query = query.filter_by(korxona_id=int(korxona_id))
+    if holat:
+        query = query.filter_by(holat=holat)
+    if turi:
+        query = query.filter_by(turi=turi)
+
+    avanslar   = query.order_by(Avans.sana.desc()).all()
+    korxonalar = Korxona.query.filter_by(faol=True).order_by(Korxona.nomi).all()
+
+    jami_ochiq  = sum(a.summa for a in avanslar if a.holat == 'ochiq')
+    jami_yopiq  = sum(a.summa for a in avanslar if a.holat == 'yopilgan')
+    jami_qqs    = sum(a.qqs_summa for a in avanslar if a.holat == 'ochiq')
+
+    return render_template('avans_list.html',
+                           avanslar=avanslar,
+                           korxonalar=korxonalar,
+                           jami_ochiq=jami_ochiq,
+                           jami_yopiq=jami_yopiq,
+                           jami_qqs=jami_qqs,
+                           korxona_id=korxona_id, holat=holat, turi=turi)
+
+@app.route('/avans/yangi', methods=['GET', 'POST'])
+@login_required
+def avans_yangi():
+    korxonalar    = Korxona.query.filter_by(faol=True).order_by(Korxona.nomi).all()
+    buyurtmachilar= Buyurtmachi.query.filter_by(faol=True).order_by(Buyurtmachi.nomi).all()
+    shartnomalar  = Shartnoma.query.filter_by(holat='faol').order_by(Shartnoma.raqam).all()
+    xodimlar      = Xodim.query.filter_by(faol=True).order_by(Xodim.fio).all()
+
+    if request.method == 'POST':
+        turi        = request.form.get('turi', 'buyurtmachidan')
+        tolov_usuli = request.form.get('tolov_usuli', 'bank')
+        summa       = float(request.form.get('summa', 0) or 0)
+        qqs_bor     = request.form.get('qqs_bor') == 'on'
+        qqs_stavka  = float(request.form.get('qqs_stavka', 12) or 12)
+        qqs_summa   = round(summa * qqs_stavka / 100 / (1 + qqs_stavka / 100), 2) if qqs_bor else 0
+
+        # Hisob raqamlari
+        if turi == 'buyurtmachidan':
+            dt_h, kt_h = '5110', '6210'
+        elif turi == 'xodimga':
+            dt_h = '4220'
+            kt_h = '5110' if tolov_usuli == 'bank' else '5010'
+        else:
+            dt_h, kt_h = '6210', '9010'
+
+        a = Avans(
+            sana           = datetime.strptime(request.form['sana'], '%Y-%m-%d').date(),
+            korxona_id     = int(request.form['korxona_id']),
+            shartnoma_id   = int(request.form['shartnoma_id']) if request.form.get('shartnoma_id') else None,
+            buyurtmachi_id = int(request.form['buyurtmachi_id']) if request.form.get('buyurtmachi_id') else None,
+            xodim_id       = int(request.form['xodim_id']) if request.form.get('xodim_id') else None,
+            turi           = turi,
+            tolov_usuli    = tolov_usuli,
+            summa          = summa,
+            qqs_bor        = qqs_bor,
+            qqs_stavka     = qqs_stavka,
+            qqs_summa      = qqs_summa,
+            dt_hisob       = dt_h,
+            kt_hisob       = kt_h,
+            holat          = 'ochiq',
+            izoh           = request.form.get('izoh'),
+        )
+        db.session.add(a)
+        db.session.commit()
+        flash('✅ Avans qo\'shildi!', 'success')
+        return redirect(url_for('avans_list'))
+
+    return render_template('avans_form.html',
+                           a=None, korxonalar=korxonalar,
+                           buyurtmachilar=buyurtmachilar,
+                           shartnomalar=shartnomalar,
+                           xodimlar=xodimlar,
+                           title='Yangi avans',
+                           today=date.today().isoformat())
+
+@app.route('/avans/<int:aid>/tahrir', methods=['GET', 'POST'])
+@login_required
+def avans_tahrir(aid):
+    a             = Avans.query.get_or_404(aid)
+    korxonalar    = Korxona.query.filter_by(faol=True).order_by(Korxona.nomi).all()
+    buyurtmachilar= Buyurtmachi.query.filter_by(faol=True).order_by(Buyurtmachi.nomi).all()
+    shartnomalar  = Shartnoma.query.filter_by(holat='faol').order_by(Shartnoma.raqam).all()
+    xodimlar      = Xodim.query.filter_by(faol=True).order_by(Xodim.fio).all()
+
+    if request.method == 'POST':
+        turi        = request.form.get('turi', 'buyurtmachidan')
+        tolov_usuli = request.form.get('tolov_usuli', 'bank')
+        summa       = float(request.form.get('summa', 0) or 0)
+        qqs_bor     = request.form.get('qqs_bor') == 'on'
+        qqs_stavka  = float(request.form.get('qqs_stavka', 12) or 12)
+        qqs_summa   = round(summa * qqs_stavka / 100 / (1 + qqs_stavka / 100), 2) if qqs_bor else 0
+
+        if turi == 'buyurtmachidan':
+            dt_hv, kt_hv = '5110', '6210'
+        elif turi == 'xodimga':
+            dt_hv = '4220'
+            kt_hv = '5110' if tolov_usuli == 'bank' else '5010'
+        else:
+            dt_hv, kt_hv = '6210', '9010'
+
+        a.sana           = datetime.strptime(request.form['sana'], '%Y-%m-%d').date()
+        a.korxona_id     = int(request.form['korxona_id'])
+        a.shartnoma_id   = int(request.form['shartnoma_id']) if request.form.get('shartnoma_id') else None
+        a.buyurtmachi_id = int(request.form['buyurtmachi_id']) if request.form.get('buyurtmachi_id') else None
+        a.xodim_id       = int(request.form['xodim_id']) if request.form.get('xodim_id') else None
+        a.turi           = turi
+        a.tolov_usuli    = tolov_usuli
+        a.summa          = summa
+        a.qqs_bor        = qqs_bor
+        a.qqs_stavka     = qqs_stavka
+        a.qqs_summa      = qqs_summa
+        a.dt_hisob       = dt_hv
+        a.kt_hisob       = kt_hv
+        a.holat          = request.form.get('holat', a.holat)
+        a.izoh           = request.form.get('izoh')
+        db.session.commit()
+        flash('✅ Avans yangilandi!', 'success')
+        return redirect(url_for('avans_list'))
+
+    return render_template('avans_form.html',
+                           a=a, korxonalar=korxonalar,
+                           buyurtmachilar=buyurtmachilar,
+                           shartnomalar=shartnomalar,
+                           xodimlar=xodimlar,
+                           title='Avans tahrirlash',
+                           today=date.today().isoformat())
+
+@app.route('/avans/<int:aid>/yopish')
+@login_required
+def avans_yopish(aid):
+    a = Avans.query.get_or_404(aid)
+    a.holat = 'yopilgan'
+    db.session.commit()
+    flash('✅ Avans yopildi (hisobdan chiqarildi)', 'success')
+    return redirect(url_for('avans_list'))
+
+@app.route('/avans/<int:aid>/ochirish')
+@login_required
+def avans_ochirish(aid):
+    a = Avans.query.get_or_404(aid)
+    db.session.delete(a)
+    db.session.commit()
+    flash('🗑️ O\'chirildi', 'warning')
+    return redirect(url_for('avans_list'))
 
 # ─────────────────────────────────────────
 # E — QQS HISOBI

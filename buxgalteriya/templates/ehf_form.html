@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>🧾 {{ title }}</h1>
+  <a href="{{ url_for('ehf_list') }}" class="btn">← Orqaga</a>
+</div>
+
+<div class="form-card">
+  <form method="POST">
+
+    <div class="form-section">
+      <div class="form-section-title">📄 EHF asosiy ma'lumotlari</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>EHF raqami *</label>
+          <input type="text" name="raqam" value="{{ e.raqam if e else '' }}" required placeholder="Masalan: 2024-00145">
+        </div>
+        <div class="form-group">
+          <label>Sana *</label>
+          <input type="date" name="sana" value="{{ e.sana if e else today }}" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>EHF turi</label>
+          <select name="turi" id="ehf_turi">
+            <option value="chiqim" {% if not e or e.turi=='chiqim' %}selected{% endif %}>⬆️ Chiqim — biz yozamiz (xizmat ko'rsatdik)</option>
+            <option value="kirim"  {% if e and e.turi=='kirim' %}selected{% endif %}>⬇️ Kirim — bizga keldi (xarid qildik)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Korxona *</label>
+          <select name="korxona_id" required>
+            <option value="">— Tanlang —</option>
+            {% for k in korxonalar %}
+            <option value="{{ k.id }}" {% if e and e.korxona_id==k.id %}selected{% endif %}>{{ k.nomi }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      {% if e %}
+      <div class="form-group">
+        <label>Holat</label>
+        <select name="holat">
+          <option value="yuborildi"     {% if e.holat=='yuborildi' %}selected{% endif %}>📤 Yuborildi</option>
+          <option value="qabul_qilindi" {% if e.holat=='qabul_qilindi' %}selected{% endif %}>✅ Qabul qilindi</option>
+          <option value="rad_etildi"    {% if e.holat=='rad_etildi' %}selected{% endif %}>❌ Rad etildi</option>
+          <option value="keldi"         {% if e.holat=='keldi' %}selected{% endif %}>📥 Keldi</option>
+        </select>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">🏢 Buyurtmachi va shartnoma</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Buyurtmachi</label>
+          <select name="buyurtmachi_id">
+            <option value="">— Tanlang —</option>
+            {% for b in buyurtmachilar %}
+            <option value="{{ b.id }}" {% if e and e.buyurtmachi_id==b.id %}selected{% endif %}>{{ b.nomi }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Shartnoma (ixtiyoriy)</label>
+          <select name="shartnoma_id">
+            <option value="">— Tanlang —</option>
+            {% for s in shartnomalar %}
+            <option value="{{ s.id }}" {% if e and e.shartnoma_id==s.id %}selected{% endif %}>
+              {{ s.raqam }} — {{ s.obyekt_nomi or s.korxona.nomi }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">🔧 Xizmat / Tovar</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Xizmat / tovar nomi *</label>
+          <input type="text" name="xizmat_nomi" value="{{ e.xizmat_nomi if e else '' }}"
+                 required placeholder="Masalan: Qurilish-montaj ishlari">
+        </div>
+        <div class="form-group">
+          <label>O'lchov birligi</label>
+          <select name="birlik">
+            {% for b in ['dona','m2','m3','m/p','kg','t','soat','ish','komplekt','boshqa'] %}
+            <option value="{{ b }}" {% if e and e.birlik==b %}selected{% endif %}>{{ b }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Miqdor</label>
+          <input type="number" name="miqdor" id="miqdor"
+                 value="{{ e.miqdor if e else 1 }}" step="0.01" min="0.01"
+                 oninput="hisoblash()">
+        </div>
+        <div class="form-group">
+          <label>Birlik narxi (QQSsiz, so'm)</label>
+          <input type="number" name="narx" id="narx"
+                 value="{{ e.narx if e else '' }}" step="0.01" min="0"
+                 placeholder="0" oninput="hisoblash()">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">💰 Summa va QQS</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>QQS stavkasi</label>
+          <select name="qqs_stavka" id="qqs_stavka" onchange="hisoblash()">
+            <option value="12" {% if not e or e.qqs_stavka==12 %}selected{% endif %}>12%</option>
+            <option value="0"  {% if e and e.qqs_stavka==0 %}selected{% endif %}>0%</option>
+          </select>
+        </div>
+        <div class="form-group" style="justify-content:flex-end;padding-top:24px">
+          <label>
+            <input type="checkbox" name="qqs_bor" id="qqs_bor"
+                   {% if not e or e.qqs_bor %}checked{% endif %} onchange="hisoblash()">
+            &nbsp;QQS bor
+          </label>
+        </div>
+      </div>
+
+      <div class="calc-box">
+        <div class="calc-row"><span>Summa (QQSsiz):</span><strong id="show_bqqs">0 so'm</strong></div>
+        <div class="calc-row"><span>QQS (12%):</span><strong id="show_qqs" style="color:#16a34a">0 so'm</strong></div>
+        <div class="calc-row total"><span>JAMI:</span><strong id="show_jami">0 so'm</strong></div>
+      </div>
+
+      <!-- Provodka ko'rsatmasi -->
+      <div class="provodka-note" style="margin-top:12px" id="provodka_ehf">
+        <strong>1C provodka (chiqim EHF):</strong><br>
+        <span class="provodka-dt">Дт 4010</span> / <span class="provodka-kt">Кт 9010</span> — xizmat ko'rsatildi<br>
+        <span class="provodka-dt">Дт 9010</span> / <span class="provodka-kt">Кт 6410</span> — QQS hisoblash<br>
+        <strong>1C:</strong> Продажи → Реализация (акты, накладные)
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">📝 Izoh</div>
+      <div class="form-group">
+        <textarea name="izoh" rows="2" placeholder="Qo'shimcha ma'lumot...">{{ e.izoh if e else '' }}</textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{{ url_for('ehf_list') }}" class="btn">Bekor qilish</a>
+      <button type="submit" class="btn btn-primary">{% if e %}✅ Saqlash{% else %}+ Qo'shish{% endif %}</button>
+    </div>
+  </form>
+</div>
+
+<script>
+function fmt(n){ return new Intl.NumberFormat('uz-UZ').format(Math.round(n)) + ' so\'m'; }
+function hisoblash(){
+  var miqdor = parseFloat(document.getElementById('miqdor').value) || 0;
+  var narx   = parseFloat(document.getElementById('narx').value)   || 0;
+  var stavka = parseFloat(document.getElementById('qqs_stavka').value) || 12;
+  var qqsBor = document.getElementById('qqs_bor').checked;
+  var bqqs   = miqdor * narx;
+  var qqs    = qqsBor ? Math.round(bqqs * stavka / 100) : 0;
+  document.getElementById('show_bqqs').textContent = fmt(bqqs);
+  document.getElementById('show_qqs').textContent  = fmt(qqs);
+  document.getElementById('show_jami').textContent = fmt(bqqs + qqs);
+}
+
+document.getElementById('ehf_turi').addEventListener('change', function(){
+  var hint = document.getElementById('provodka_ehf');
+  if (this.value === 'chiqim') {
+    hint.innerHTML = '<strong>1C provodka (chiqim EHF):</strong><br>' +
+      '<span class="provodka-dt">Дт 4010</span> / <span class="provodka-kt">Кт 9010</span> — xizmat ko\'rsatildi<br>' +
+      '<span class="provodka-dt">Дт 9010</span> / <span class="provodka-kt">Кт 6410</span> — QQS<br>' +
+      '<strong>1C:</strong> Продажи → Реализация (акты, накладные)';
+  } else {
+    hint.innerHTML = '<strong>1C provodka (kirim EHF):</strong><br>' +
+      '<span class="provodka-dt">Дт 2010</span> / <span class="provodka-kt">Кт 6010</span> — xizmat/tovar olindi<br>' +
+      '<span class="provodka-dt">Дт 4410</span> / <span class="provodka-kt">Кт 6010</span> — QQS kirim<br>' +
+      '<strong>1C:</strong> Покупки → Поступление (акты, накладные) → Счет-фактура полученный';
+  }
+});
+
+window.onload = function(){
+  {% if e %}
+  document.getElementById('show_bqqs').textContent = '{{ "{:,.0f}".format(e.summa_bez_qqs) }} so\'m';
+  document.getElementById('show_qqs').textContent  = '{{ "{:,.0f}".format(e.qqs_summa) }} so\'m';
+  document.getElementById('show_jami').textContent = '{{ "{:,.0f}".format(e.jami_summa) }} so\'m';
+  {% else %}
+  hisoblash();
+  {% endif %}
+};
+</script>
+{% endblock %}
