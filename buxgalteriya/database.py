@@ -348,7 +348,7 @@ class Avans(db.Model):
     turi            = db.Column(db.String(30), default='buyurtmachidan')
     # buyurtmachidan = buyurtmachi avans berdi   → Дт 5110 / Кт 6210
     # xodimga        = xodimga avans berildi     → Дт 4220 / Кт 5010/5110
-    # hisobdan_chiqarish = avans hisobdan chiq.  → Дт 6210 / Кт 9010
+    # hisobdan_chiqarish = avans hisobdan chiq.  → Дт 6210 / Кт 9030
 
     tolov_usuli     = db.Column(db.String(10), default='bank')
     # bank | kassa

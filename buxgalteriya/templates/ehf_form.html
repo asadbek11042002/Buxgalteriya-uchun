@@ -138,9 +138,10 @@
 
       <!-- Provodka ko'rsatmasi -->
       <div class="provodka-note" style="margin-top:12px" id="provodka_ehf">
-        <strong>1C provodka (chiqim EHF):</strong><br>
-        <span class="provodka-dt">Дт 4010</span> / <span class="provodka-kt">Кт 9010</span> — xizmat ko'rsatildi<br>
-        <span class="provodka-dt">Дт 9010</span> / <span class="provodka-kt">Кт 6410</span> — QQS hisoblash<br>
+        <strong>1C provodka (chiqim EHF — qurilish):</strong><br>
+        <span class="provodka-dt">Дт 4010</span> / <span class="provodka-kt">Кт 9030</span> — qurilish xizmati daromadi<br>
+        <span class="provodka-dt">Дт 9130</span> / <span class="provodka-kt">Кт 2010</span> — tannarx chiqarish<br>
+        <span class="provodka-dt">Дт 9030</span> / <span class="provodka-kt">Кт 6410</span> — QQS hisoblash<br>
         <strong>1C:</strong> Продажи → Реализация (акты, накладные)
       </div>
     </div>
@@ -176,9 +177,10 @@ function hisoblash(){
 document.getElementById('ehf_turi').addEventListener('change', function(){
   var hint = document.getElementById('provodka_ehf');
   if (this.value === 'chiqim') {
-    hint.innerHTML = '<strong>1C provodka (chiqim EHF):</strong><br>' +
-      '<span class="provodka-dt">Дт 4010</span> / <span class="provodka-kt">Кт 9010</span> — xizmat ko\'rsatildi<br>' +
-      '<span class="provodka-dt">Дт 9010</span> / <span class="provodka-kt">Кт 6410</span> — QQS<br>' +
+    hint.innerHTML = '<strong>1C provodka (chiqim EHF — qurilish):</strong><br>' +
+      '<span class="provodka-dt">Дт 4010</span> / <span class="provodka-kt">Кт 9030</span> — qurilish xizmati daromadi<br>' +
+      '<span class="provodka-dt">Дт 9130</span> / <span class="provodka-kt">Кт 2010</span> — tannarx chiqarish<br>' +
+      '<span class="provodka-dt">Дт 9030</span> / <span class="provodka-kt">Кт 6410</span> — QQS<br>' +
       '<strong>1C:</strong> Продажи → Реализация (акты, накладные)';
   } else {
     hint.innerHTML = '<strong>1C provodka (kirim EHF):</strong><br>' +

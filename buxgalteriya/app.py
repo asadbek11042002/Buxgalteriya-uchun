@@ -563,7 +563,7 @@ BANK_HISOB = {
     'soliq':            ('6410', '5110'),
     'ish_haqi':         ('6710', '5110'),
     'avans_kirim':      ('5110', '6210'),
-    'shartnoma_tolovi': ('5110', '4010'),
+    'shartnoma_tolovi': ('5110', '9030'),
     'boshqa_chiqim':    ('9430', '5110'),
     'boshqa_kirim':     ('5110', '9390'),
 }
@@ -869,9 +869,10 @@ def api_xodim_maosh(xid):
 # ─────────────────────────────────────────
 # EHF (Электрон ҳисоб-фактура)
 # ─────────────────────────────────────────
-# Chiqim EHF (biz yozamiz):  Дт 4010 / Кт 9010  — daromad
+# Chiqim EHF (biz yozamiz):  Дт 9030 / Кт 9030  — daromad (выручка)
+# Tannarx:                   Дт 9130 / Кт 2010   — tannarx chiqarish
+# QQS chiqim EHF:            Дт 9030 / Кт 6410
 # Kirim EHF  (bizga keladi): Дт 2010 / Кт 6010  — xarajat
-# QQS chiqim EHF:            Дт 9010 / Кт 6410
 # QQS kirim EHF:             Дт 4410 / Кт 6010
 
 @app.route('/ehf')
@@ -1170,13 +1171,13 @@ def kassa_ochirish(kid):
 # avans QQS (12%):         Дт 6210 / Кт 6410
 # xodimga avans (bank):    Дт 4220 / Кт 5110
 # xodimga avans (kassa):   Дт 4220 / Кт 5010
-# avans hisobdan chiqarish:Дт 6210 / Кт 9010
+# avans hisobdan chiqarish:Дт 6210 / Кт 9030
 
 AVANS_HISOB = {
     'buyurtmachidan': ('5110', '6210'),
     'xodimga_bank':   ('4220', '5110'),
     'xodimga_kassa':  ('4220', '5010'),
-    'hisobdan_chiqarish': ('6210', '9010'),
+    'hisobdan_chiqarish': ('6210', '9030'),
 }
 
 @app.route('/avans')
@@ -1232,7 +1233,7 @@ def avans_yangi():
             dt_h = '4220'
             kt_h = '5110' if tolov_usuli == 'bank' else '5010'
         else:
-            dt_h, kt_h = '6210', '9010'
+            dt_h, kt_h = '6210', '9030'
 
         a = Avans(
             sana           = datetime.strptime(request.form['sana'], '%Y-%m-%d').date(),
@@ -1287,7 +1288,7 @@ def avans_tahrir(aid):
             dt_hv = '4220'
             kt_hv = '5110' if tolov_usuli == 'bank' else '5010'
         else:
-            dt_hv, kt_hv = '6210', '9010'
+            dt_hv, kt_hv = '6210', '9030'
 
         a.sana           = datetime.strptime(request.form['sana'], '%Y-%m-%d').date()
         a.korxona_id     = int(request.form['korxona_id'])
